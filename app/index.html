@@ -6,7 +6,7 @@
   <title>Heraldis</title>
   <meta name="description" content="Heraldis — jeu d&#39;alignement héraldique à 2 joueurs, contre un ami ou l&#39;ordinateur.">
   <meta name="author" content="Jean-Sébastien MERMIN">
-  <meta name="app-version" content="v1.8.1">
+  <meta name="app-version" content="v1.9.0">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0D19">
   <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@
 </head>
 <body>
 
-<!-- Pions en bois tourne : genere par tools/make-pawns.py (ne pas editer a la main).
+<!-- Pions en bois tourne (#pawn-*) et palets plats (#disc-*) : genere par tools/make-pawns.py (ne pas editer a la main).
      Bas du cone creuse d'une gorge, corps en cloche, collerette en bourrelet,
      tete a dessus plat, vus d'en haut (55 deg). Bois mat eclaire du haut-gauche.
      Reutilises par <use href="#pawn-1|2"> (viewBox 0 0 100 120 ; contact au sol
@@ -99,6 +99,12 @@
       <stop offset="0.8" stop-color="#FFF" stop-opacity="0.24"/>
       <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
     </radialGradient>
+    <!-- face du palet : lumiere du haut-gauche, sans brillance -->
+    <linearGradient id="dc-face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF" stop-opacity="0.18"/>
+      <stop offset="0.5" stop-color="#FFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+    </linearGradient>
     <radialGradient id="pw-ball" cx="0.36" cy="0.34" r="0.8">
       <stop offset="0" stop-color="#FFF" stop-opacity="0.34"/>
       <stop offset="0.3" stop-color="#FFF" stop-opacity="0.08"/>
@@ -114,6 +120,9 @@
     <circle id="pw-head" cx="50" cy="35.5" r="19"/>
     <ellipse id="pw-top" cx="50" cy="25.8" rx="8.5" ry="7"/>
     <ellipse id="pw-shadow" cx="57" cy="94" rx="30" ry="24.6" fill="#000" opacity="0.5" filter="url(#pawn-blur)"/>
+    <path id="dc-side" d="M13 90 A37 30.3 0 0 0 87 90 L87 86.3 A37 30.3 0 0 1 13 86.3 Z"/>
+    <ellipse id="dc-top" cx="50" cy="86.3" rx="37" ry="30.3"/>
+    <ellipse id="dc-shadow" cx="54" cy="93" rx="38" ry="31.1" fill="#000" opacity="0.45" filter="url(#pawn-blur)"/>
   </defs>
   <symbol id="pawn-1" viewBox="0 0 100 120">
     <use href="#pw-foot" fill="url(#wood-maple)"/><use href="#pw-foot" fill="url(#pw-cyl)" stroke="#2A1606" stroke-opacity="0.35" stroke-width="0.6"/>
@@ -139,6 +148,15 @@
   </symbol>
   <!-- ombre portee a part : les contours (dernier coup, capture) ne l'entourent pas -->
   <symbol id="pawn-shadow" viewBox="0 0 100 120"><use href="#pw-shadow"/></symbol>
+  <symbol id="disc-1" viewBox="0 0 100 120">
+    <use href="#dc-side" fill="url(#wood-maple)"/><use href="#dc-side" fill="url(#pw-cyl)" stroke="#2A1606" stroke-opacity="0.35" stroke-width="0.6"/>
+    <use href="#dc-top" fill="url(#wood-maple)"/><use href="#dc-top" fill="url(#dc-face)" stroke="#2A1606" stroke-opacity="0.35" stroke-width="0.6"/>
+  </symbol>
+  <symbol id="disc-2" viewBox="0 0 100 120">
+    <use href="#dc-side" fill="url(#wood-walnut)"/><use href="#dc-side" fill="url(#pw-cyl)" stroke="#2A1606" stroke-opacity="0.35" stroke-width="0.6"/>
+    <use href="#dc-top" fill="url(#wood-walnut)"/><use href="#dc-top" fill="url(#dc-face)" stroke="#2A1606" stroke-opacity="0.35" stroke-width="0.6"/>
+  </symbol>
+  <symbol id="disc-shadow" viewBox="0 0 100 120"><use href="#dc-shadow"/></symbol>
 </svg>
 
 <!-- Icones des boutons : traits simples, couleur du texte (currentColor). -->
@@ -176,7 +194,7 @@
   </div>
 
   <div class="header">
-    <div class="version-badge" id="app-version">v1.8.1</div>
+    <div class="version-badge" id="app-version">v1.9.0</div>
     <h1><span class="fleur" aria-hidden="true">⚜</span> Heraldis</h1>
     <p>Forgez vos alliances, alignez quatre blasons.</p>
   </div>
@@ -239,6 +257,11 @@
 
     <section class="panel panel--compact" aria-labelledby="settings-title">
       <h2 id="settings-title" class="h-small">Réglages</h2>
+      <p class="settings-sub">Pions</p>
+      <div class="seg seg--pieces" id="pieces-seg">
+        <label><input type="radio" name="pieces" value="disc" checked><span><svg class="dot dot--fixed dot--disc" viewBox="8 46 84 72" aria-hidden="true"><use href="#disc-1" width="100" height="120"/></svg> Palet</span></label>
+        <label><input type="radio" name="pieces" value="pawn"><span><svg class="dot dot--fixed" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-1"/></svg> Pion tourné</span></label>
+      </div>
       <p class="settings-sub">Aides de jeu</p>
       <label class="toggle"><input type="checkbox" id="set-captures"><span>Pions capturables</span></label>
       <label class="toggle"><input type="checkbox" id="set-last" checked><span>Dernier coup joué</span></label>

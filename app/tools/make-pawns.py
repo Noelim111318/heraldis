@@ -33,6 +33,9 @@ PROFIL = {
     "dessus": (112, 8.5),         # dessus plat : h, r
 }
 
+# Palet (pion plat, facon jeu de dames) : rayon et epaisseur, memes unites.
+PALET = {"rayon": 37, "epaisseur": 6.5}
+
 C, S = math.cos(math.radians(ELEVATION)), math.sin(math.radians(ELEVATION))
 
 
@@ -114,13 +117,27 @@ def pawn(n, wood, aos):
             f'\n  </symbol>\n')
 
 
+def disc(n, wood):
+    """Palet plat : tranche (cylindre court) puis face du dessus, sans fioriture."""
+    W = f"url(#wood-{wood})"
+    return (f'  <symbol id="disc-{n}" viewBox="0 0 100 120">'
+            f'\n    <use href="#dc-side" fill="{W}"/><use href="#dc-side" fill="url(#pw-cyl)" {LINE}/>'
+            f'\n    <use href="#dc-top" fill="{W}"/><use href="#dc-top" fill="url(#dc-face)" {LINE}/>'
+            f'\n  </symbol>\n')
+
+
 def sprite():
     shp, aos = shapes()
     defs_shapes = "".join(f'\n    <{t} id="{k}" {a}/>' for k, (t, a) in shp.items())
     R = PROFIL["pied"]
     defs_shapes += (f'\n    <ellipse id="pw-shadow" cx="{CX + 7}" cy="{f(Y0 + 4)}" rx="{R + 3}" '
                     f'ry="{f((R + 3) * S)}" fill="#000" opacity="0.5" filter="url(#pawn-blur)"/>')
-    return f'''<!-- Pions en bois tourne : genere par tools/make-pawns.py (ne pas editer a la main).
+    pr, ph = PALET["rayon"], PALET["epaisseur"]
+    defs_shapes += (f'\n    <path id="dc-side" d="{band(ell(0, pr), ell(ph, pr))}"/>'
+                    f'\n    <ellipse id="dc-top" cx="{CX}" cy="{f(yc(ph))}" rx="{f(pr)}" ry="{f(pr * S)}"/>'
+                    f'\n    <ellipse id="dc-shadow" cx="{CX + 4}" cy="{f(Y0 + 3)}" rx="{f(pr + 1)}" '
+                    f'ry="{f((pr + 1) * S)}" fill="#000" opacity="0.45" filter="url(#pawn-blur)"/>')
+    return f'''<!-- Pions en bois tourne (#pawn-*) et palets plats (#disc-*) : genere par tools/make-pawns.py (ne pas editer a la main).
      Bas du cone creuse d'une gorge, corps en cloche, collerette en bourrelet,
      tete a dessus plat, vus d'en haut ({ELEVATION} deg). Bois mat eclaire du haut-gauche.
      Reutilises par <use href="#pawn-1|2"> (viewBox 0 0 100 120 ; contact au sol
@@ -197,6 +214,12 @@ def sprite():
       <stop offset="0.8" stop-color="#FFF" stop-opacity="0.24"/>
       <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
     </radialGradient>
+    <!-- face du palet : lumiere du haut-gauche, sans brillance -->
+    <linearGradient id="dc-face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF" stop-opacity="0.18"/>
+      <stop offset="0.5" stop-color="#FFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+    </linearGradient>
     <radialGradient id="pw-ball" cx="0.36" cy="0.34" r="0.8">
       <stop offset="0" stop-color="#FFF" stop-opacity="0.34"/>
       <stop offset="0.3" stop-color="#FFF" stop-opacity="0.08"/>
@@ -207,6 +230,7 @@ def sprite():
   </defs>
 {pawn(1, "maple", aos)}{pawn(2, "walnut", aos)}  <!-- ombre portee a part : les contours (dernier coup, capture) ne l'entourent pas -->
   <symbol id="pawn-shadow" viewBox="0 0 100 120"><use href="#pw-shadow"/></symbol>
+{disc(1, "maple")}{disc(2, "walnut")}  <symbol id="disc-shadow" viewBox="0 0 100 120"><use href="#dc-shadow"/></symbol>
 </svg>
 '''
 

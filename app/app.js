@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.8.1';
+  var APP_VERSION = 'v1.9.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -45,7 +45,7 @@
     mode: 'ai', ai: 'minimax', level: 'moyen', side: '1',
     demo1: 'minimax:moyen', demo2: 'mcts-heavy:moyen',
     captures: false, lastMove: true, truce: true, odds: true,
-    sound: true, haptic: true, coords: false, crests: false,
+    sound: true, haptic: true, coords: false, crests: false, pieces: 'disc',
   }, E.store.load('prefs', {}));
   function savePrefs() { E.store.save('prefs', prefs); }
 
@@ -72,6 +72,24 @@
   function aiCfg(ai, level) {
     var a = aiById(ai);
     return a.levels ? (a.levels[level] || a.levels.moyen) : null;
+  }
+
+  // Style des pions : 'disc' (palet plat, defaut) ou 'pawn' (pion tourne).
+  function pieceKind() { return prefs.pieces === 'pawn' ? 'pawn' : 'disc'; }
+  // Mini-pions (accueil, fiches des joueurs) : meme style que le plateau. Le
+  // palet n'occupe que le bas du cadre du pion : on recadre sur lui. Les icones
+  // du choix de style (.dot--fixed) ne changent pas.
+  var DOT_VIEWBOX = { disc: '8 46 84 72', pawn: '0 0 100 120' };
+  function applyPieceStyle() {
+    var kind = pieceKind();
+    document.querySelectorAll('svg.dot:not(.dot--fixed)').forEach(function (svg) {
+      var u = svg.querySelector('use');
+      // dimensions du symbole : sinon <use> prend celles du cadre recadre et deforme le dessin
+      u.setAttribute('width', '100'); u.setAttribute('height', '120');
+      svg.setAttribute('viewBox', DOT_VIEWBOX[kind]);
+      svg.classList.toggle('dot--disc', kind === 'disc');
+      u.setAttribute('href', '#' + kind + '-' + (/-2$/.test(u.getAttribute('href')) ? 2 : 1));
+    });
   }
 
   // Icone du sprite d'index.html (#i-back, #i-replay...), a la couleur du texte.
@@ -389,8 +407,10 @@
           var pc = document.createElement('span');
           pc.className = 'piece piece--' + v;
           // pion dessine dans le sprite SVG d'index.html (#pawn-1 / #pawn-2)
-          pc.innerHTML = '<svg class="pawn-shadow" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-shadow"/></svg>' +
-            '<svg class="pawn" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-' + v + '"/></svg>';
+          // style choisi dans les reglages : palet plat (#disc-*) ou pion tourne (#pawn-*)
+          var kind = pieceKind();
+          pc.innerHTML = '<svg class="pawn-shadow" viewBox="0 0 100 120" aria-hidden="true"><use href="#' + kind + '-shadow"/></svg>' +
+            '<svg class="pawn" viewBox="0 0 100 120" aria-hidden="true"><use href="#' + kind + '-' + v + '"/></svg>';
           el.insertBefore(pc, el.firstChild);
         }
         shownPieces[i] = v;
@@ -789,10 +809,15 @@
     setRadio('ai', prefs.ai);
     setRadio('level', prefs.level);
     setRadio('side', prefs.side);
-    ['mode', 'ai', 'level', 'side'].forEach(function (name) {
+    setRadio('pieces', prefs.pieces);
+    applyPieceStyle();
+    ['mode', 'ai', 'level', 'side', 'pieces'].forEach(function (name) {
       document.querySelectorAll('input[name="' + name + '"]').forEach(function (inp) {
         inp.addEventListener('change', function () {
-          if (inp.checked) { prefs[name] = inp.value; savePrefs(); refreshHome(); }
+          if (inp.checked) {
+            prefs[name] = inp.value; savePrefs(); refreshHome();
+            if (name === 'pieces') { applyPieceStyle(); shownPieces.fill(-1); if (game) render(); }
+          }
         });
       });
     });
