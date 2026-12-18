@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.8.0';
+  var APP_VERSION = 'v1.8.1';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -45,7 +45,7 @@
     mode: 'ai', ai: 'minimax', level: 'moyen', side: '1',
     demo1: 'minimax:moyen', demo2: 'mcts-heavy:moyen',
     captures: false, lastMove: true, truce: true, odds: true,
-    sound: true, haptic: true, coords: false,
+    sound: true, haptic: true, coords: false, crests: false,
   }, E.store.load('prefs', {}));
   function savePrefs() { E.store.save('prefs', prefs); }
 
@@ -807,6 +807,8 @@
     bindToggle('set-sound', 'sound', function (v, init) { if (!init || !v) E.sound.enable(v); });
     bindToggle('set-haptic', 'haptic');
     bindToggle('set-coords', 'coords', function (v) { document.body.classList.toggle('show-coords', v); });
+    // emblemes des Maisons sur le plateau de jeu (les couleurs suffisent a identifier les cases)
+    bindToggle('set-crests', 'crests', function (v) { document.body.classList.toggle('show-crests', v); });
   }
 
   function setRadio(name, value) {

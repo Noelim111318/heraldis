@@ -319,6 +319,9 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
   display: none; position: absolute; z-index: 3; bottom: 3%; left: 6%;
   font-size: 0.6rem; font-weight: 900; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px #000;
 }
+/* Emblemes du plateau de jeu : facultatifs (reglage, coupe par defaut). Le plateau
+   des regles les garde : il sert a presenter les Maisons. */
+body:not(.show-crests) #board .sym { display: none; }
 body.show-coords .coord { display: block; }
 body.show-coords .cell--alliance .sym--2 { bottom: 8%; }
 

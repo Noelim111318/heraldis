@@ -6,7 +6,7 @@
   <title>Heraldis</title>
   <meta name="description" content="Heraldis — jeu d&#39;alignement héraldique à 2 joueurs, contre un ami ou l&#39;ordinateur.">
   <meta name="author" content="Jean-Sébastien MERMIN">
-  <meta name="app-version" content="v1.8.0">
+  <meta name="app-version" content="v1.8.1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0D19">
   <meta name="mobile-web-app-capable" content="yes">
@@ -176,7 +176,7 @@
   </div>
 
   <div class="header">
-    <div class="version-badge" id="app-version">v1.8.0</div>
+    <div class="version-badge" id="app-version">v1.8.1</div>
     <h1><span class="fleur" aria-hidden="true">⚜</span> Heraldis</h1>
     <p>Forgez vos alliances, alignez quatre blasons.</p>
   </div>
@@ -247,6 +247,7 @@
            invisible : pendant une mise a jour, l'ancien script (v1.7.1 et avant)
            le cherche encore. Ne jamais retirer un identifiant (engine/README.md). -->
       <input type="checkbox" id="set-hints" hidden aria-hidden="true" tabindex="-1">
+      <label class="toggle"><input type="checkbox" id="set-crests"><span>Emblèmes des Maisons sur le plateau</span></label>
       <label class="toggle"><input type="checkbox" id="set-coords"><span>Coordonnées des cases</span></label>
       <label class="toggle"><input type="checkbox" id="set-odds" checked><span>Chances de victoire</span></label>
       <p class="settings-sub">Appareil</p>
@@ -380,7 +381,7 @@
       <h3>Dans l'application</h3>
       <ul>
         <li>Les symboles allumés sous chaque joueur indiquent les Maisons qu'il possède.</li>
-        <li>Dans les réglages, des aides de jeu (à activer ou non) signalent le dernier coup (contour blanc), la case sous Trêve (drapeau blanc), les pions capturables (contour rouge ; moitié blanc, moitié rouge quand le dernier coup adverse est capturable) et les coordonnées des cases.</li>
+        <li>Dans les réglages, des aides de jeu (à activer ou non) signalent le dernier coup (contour blanc), la case sous Trêve (drapeau blanc), les pions capturables (contour rouge ; moitié blanc, moitié rouge quand le dernier coup adverse est capturable) les emblèmes des Maisons sur le plateau et les coordonnées des cases.</li>
         <li>La barre au-dessus du plateau estime les chances de victoire de chaque joueur (calculée par l'ordinateur après chaque coup).</li>
         <li>« Conseil » demande au Grand Maître le coup qu'il jouerait à votre place.</li>
       </ul>
