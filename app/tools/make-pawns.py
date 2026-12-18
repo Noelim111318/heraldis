@@ -34,7 +34,7 @@ PROFIL = {
 }
 
 # Palet (pion plat, facon jeu de dames) : rayon et epaisseur, memes unites.
-PALET = {"rayon": 37, "epaisseur": 6.5}
+PALET = {"rayon": 37, "epaisseur": 13}
 
 C, S = math.cos(math.radians(ELEVATION)), math.sin(math.radians(ELEVATION))
 

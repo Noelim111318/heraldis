@@ -178,10 +178,15 @@ def paint_cell(img, box, c1, c2, seed, crests=()):
         stroke(img, "rounded_rectangle", [x0, y0, x1 - 1, y1 - 1], radius=radius, outline=(0, 0, 0, 110), width=max(1, int(w * 0.015)))
 
 
+# Style des pions de l'icone : "disc" (palet, style par defaut du jeu) ou "pawn".
+# Les images tools/<style>-light.png / -dark.png sont rendues depuis le sprite.
+PIECE = "disc"
+
+
 def pawn(img, box, p):
     """Pose le pion (tools/pawn-light.png / pawn-dark.png, rendus depuis le
     sprite SVG d'index.html) debout dans la case, comme en jeu."""
-    path = os.path.join(HERE, "pawn-light.png" if p == 1 else "pawn-dark.png")
+    path = os.path.join(HERE, "%s-%s.png" % (PIECE, "light" if p == 1 else "dark"))
     x0, y0, x1, y1 = box
     cw = x1 - x0
     w = cw * 0.80
