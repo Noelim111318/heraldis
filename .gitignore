@@ -7,3 +7,7 @@ node_modules/
 
 # Version des regles avec les notes de conception : reste locale, jamais publiee
 *_PRIVE.md
+
+# Jetons d acces (ne jamais publier)
+token
+*.token
