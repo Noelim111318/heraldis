@@ -9,7 +9,8 @@ Ages 8+ · 15–20 minutes · 1 board of 25 cells, 13 pieces per player.
 
 **[▶ Play online](https://noelim111318.github.io/heraldis/?lang=en)** ·
 **[Rules (PDF, 1 page)](https://noelim111318.github.io/heraldis/heraldis-rules.pdf)** ·
-**[Sell sheet (PDF)](docs/heraldis-sell-sheet.pdf)**
+**[Sell sheet (PDF)](docs/heraldis-sell-sheet.pdf)** ·
+**[Print & play board (PDF, A4)](docs/heraldis-print-and-play-board.pdf)** (with 13 + 13 draughts pieces or tokens)
 
 <p align="center">
   <img src="docs/captures/en/accueil.jpg" width="260" alt="Home screen: choice of mode and opponent">
@@ -55,6 +56,9 @@ data collection.
   statistics.
 - **Guided tutorial**: a short commented game on the real board, to learn the rules
   in two minutes.
+- **Puzzles**: twelve positions to win in 2 or 3 moves whatever the defence, checked
+  by the computer.
+- **Review a finished game**, move by move.
 - **Built-in rules**, downloadable as PDF.
 - **English and French**: switch in one tap (FR / EN), rules and PDF included.
 - Adapts to phones (portrait or landscape), tablets and computers.

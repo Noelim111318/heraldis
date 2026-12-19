@@ -8,7 +8,7 @@
  *     puis ajoute tout nouveau fichier statique a APP_SHELL ci-dessous.
  */
 self.APP_SLUG = 'heraldis';
-self.APP_VERSION = 'v1.11.0';
+self.APP_VERSION = 'v1.12.0';
 
 self.APP_SHELL = [
   './',
@@ -18,6 +18,7 @@ self.APP_SHELL = [
   './data.js',
   './i18n.js',
   './game.js',
+  './puzzles.js',
   './ai.js',
   './ai-worker.js',
   './manifest.json',

@@ -13,7 +13,8 @@ Un jeu de société abstrait pour **2 joueurs**, de **Jean-Sébastien MERMIN**.
 [Règles (texte)](REGLES.md)
 
 **Fiche de présentation** : [français (PDF)](docs/fiche-heraldis.pdf) ·
-[English sell sheet (PDF)](docs/heraldis-sell-sheet.pdf)
+[English sell sheet (PDF)](docs/heraldis-sell-sheet.pdf) ·
+**Plateau à imprimer** : [PDF, A4](docs/plateau-a-imprimer.pdf) (avec 13 + 13 pions de dames ou jetons)
 
 <p align="center">
   <img src="docs/captures/accueil.jpg" width="260" alt="Écran d'accueil : choix du mode et de l'adversaire">
@@ -61,6 +62,9 @@ sans publicité ni collecte de données.
   annulation, reprise d'une partie interrompue, statistiques.
 - **Tutoriel guidé** : une courte partie commentée sur le vrai plateau, pour apprendre
   les règles en deux minutes.
+- **Défis** : douze positions à gagner en 2 ou 3 coups quelle que soit la défense,
+  vérifiées par l'ordinateur.
+- **Revoir une partie** terminée, coup par coup.
 - **Règles intégrées** et téléchargeables en PDF.
 - **Français et anglais** : on passe de l'un à l'autre d'un geste (FR / EN), règles et
   PDF compris.

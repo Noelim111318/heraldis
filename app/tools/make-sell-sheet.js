@@ -29,7 +29,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // Position du plateau : la capture du tutoriel (dernier coup + drapeau de Treve).
 const MOVES = [12, 13, 14, 7, 2, 8, 13];
-const HOUSES = [['#5E7398', 'loup'], ['#C9962E', 'aigle'], ['#86573A', 'ours'], ['#4A8458', 'cerf'], ['#A0413C', 'sanglier']];
+const HOUSES = [['#526585', 'loup'], ['#C9962E', 'aigle'], ['#9B6543', 'ours'], ['#4F8E5F', 'cerf'], ['#8A3834', 'sanglier']];
 
 const TEXT = {
   fr: {

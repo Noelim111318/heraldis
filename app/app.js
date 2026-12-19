@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.11.0';
+  var APP_VERSION = 'v1.12.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -232,12 +232,12 @@
     showAiInfo(null);
     Odds.reset();
     saveGame();
-    E.sound.resume();
+    E.sound.resume(); Wood.wake();
     showPlay();
   }
 
   function saveGame() {
-    if (game && game.mode === 'tuto') return;          // le tutoriel n'est jamais enregistre
+    if (game && (game.mode === 'tuto' || game.mode === 'puzzle')) return;   // tutoriel et defis : jamais enregistres
     // Pas de partie en cours : la cle est videe, pas supprimee (diag.html
     // signale toute cle qui disparait comme une possible perte de donnees).
     if (!game || game.over) { E.store.save('game', null); return; }
@@ -271,7 +271,7 @@
     rebuildLog();
     showAiInfo(null);
     Odds.reset();
-    E.sound.resume();
+    E.sound.resume(); Wood.wake();
     showPlay();
   }
 
@@ -295,6 +295,7 @@
     hintCell = -1;
     spotlight(false);
     if (game.mode === 'tuto') { render(); Tuto.afterMove(); return; }
+    if (game.mode === 'puzzle') { render(); Puzzle.afterMove(); return; }
     var s = game.state;
     if (s.winner) { endGame(); return; }
     if (game.mode === 'demo' && s.ply >= DEMO_MAX_PLY) { endGame(true); return; }
@@ -339,8 +340,9 @@
     G.play(s, m);
     addLog(text);
     E.announce(text);
-    if (capture) { tone(330, 0.09, 'triangle'); tone(247, 0.12, 'triangle', 0.08); E.haptic([20, 40, 30]); }
-    else if (m !== PASS) { tone(s.toMove === 2 ? 520 : 440, 0.08, 'sine'); E.haptic('tap'); }
+    // s.toMove est deja l'adversaire : le pion pose est celui de l'autre camp
+    if (capture) { Wood.capture(); E.haptic([20, 40, 30]); }
+    else if (m !== PASS) { Wood.place(3 - s.toMove); E.haptic('tap'); }
     saveGame();
     startTurn();
   }
@@ -387,12 +389,14 @@
   boardEl.addEventListener('click', function (e) {
     var cell = e.target.closest('.cell');
     if (!cell || !game) return;
+    Wood.wake();
     var i = Number(cell.dataset.i);
     if (game.mode === 'tuto') { Tuto.click(i, cell); return; }
+    if (game.mode === 'puzzle') { Puzzle.click(i, cell); return; }
     if (!isHumanTurn()) return;
     var s = game.state;
     if (G.isLegal(s, i)) {
-      E.sound.resume();
+      E.sound.resume(); Wood.wake();
       doMove(i);
       return;
     }
@@ -432,8 +436,15 @@
     el.appendChild(span);
   }
 
+  // Position affichee : celle de la partie, ou celle du coup revu (Revoir).
+  function shownState() {
+    var r = game.replay;
+    if (r == null || r >= game.history.length) return game.state;
+    return G.fromJSON(game.history[r].state);
+  }
+
   function render() {
-    var s = game.state;
+    var s = shownState(), replaying = game.replay != null;
     var human = isHumanTurn();
     var tuto = game.mode === 'tuto';
     // tutoriel : seule la case de l'etape est jouable
@@ -452,7 +463,7 @@
         var old = el.querySelector('.piece');
         if (old) {
           // capture : le pion pris rejoint la reserve de son proprietaire
-          if (v && shownPieces[i] > 0 && shownPieces[i] !== v) flyToReserve(old, shownPieces[i]);
+          if (v && shownPieces[i] > 0 && shownPieces[i] !== v && !replaying) flyToReserve(old, shownPieces[i]);
           else old.remove();
         }
         if (v) {
@@ -509,6 +520,7 @@
     });
 
     if (!game.over) $('#result').hidden = true;
+    if (!replaying) $('#replay').hidden = true;
     // legende : seulement les aides activees
     // data-pref peut lister plusieurs aides (« lastMove captures ») : toutes requises
     document.querySelectorAll('.legend [data-pref]').forEach(function (it) {
@@ -541,7 +553,7 @@
   }
 
   function renderActions() {
-    var demo = game.mode === 'demo', tuto = game.mode === 'tuto';
+    var demo = game.mode === 'demo', tuto = game.mode === 'tuto' || game.mode === 'puzzle';
     var undoable = !demo && !tuto && !game.over && lastUndoIndex() >= 0;
     $('#undo-btn').hidden = demo || tuto;
     $('#undo-btn').disabled = !undoable;
@@ -592,6 +604,53 @@
   function tone(freq, dur, type, at, peak) {
     E.sound.tone(freq, at || 0, dur, type || 'sine', peak || 0.15);
   }
+
+  // Sons de bois : un « toc » synthetise (bruit filtre tres bref pour le choc,
+  // resonance sinusoidale courte pour le corps), sans fichier audio. Contexte
+  // audio propre a l'app (le moteur n'expose pas le sien et ses attaques sont
+  // trop lentes pour un choc) ; cree et relance au premier geste. Les autres
+  // sons (victoire, erreur) restent ceux du moteur.
+  var Wood = (function () {
+    var ctx = null, noise = null;
+    function ensure() {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try { ctx = new AC(); } catch (e) { ctx = null; return; }
+        noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.1), ctx.sampleRate);
+        var d = noise.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+    }
+    function knock(pitch, gain, at) {
+      if (!ctx || ctx.state !== 'running') return;
+      var t = ctx.currentTime + (at || 0);
+      var src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g1 = ctx.createGain();
+      src.buffer = noise;
+      bp.type = 'bandpass'; bp.frequency.value = pitch * 2.6; bp.Q.value = 1.4;
+      g1.gain.setValueAtTime(gain, t);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      src.connect(bp); bp.connect(g1); g1.connect(ctx.destination);
+      src.start(t); src.stop(t + 0.05);
+      var o = ctx.createOscillator(), g2 = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(pitch, t);
+      o.frequency.exponentialRampToValueAtTime(pitch * 0.82, t + 0.09);
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(gain, t + 0.003);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.connect(g2); g2.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.12);
+    }
+    return {
+      wake: function () { if (prefs.sound) ensure(); },
+      // Clair (erable) un peu plus aigu que Fonce (noyer)
+      place: function (p) { if (!prefs.sound) return; ensure(); knock(p === 1 ? 520 : 430, 0.5); },
+      // capture : le choc du pion pose, puis le pion pris qui retombe dans la reserve
+      capture: function () { if (!prefs.sound) return; ensure(); knock(400, 0.5); knock(300, 0.3, 0.42); knock(330, 0.18, 0.5); },
+    };
+  })();
 
   /* ----------------------------------------------- Annuler / conseil / pause */
   // Index du coup a annuler : le dernier coup (non force) joue par un humain.
@@ -647,6 +706,54 @@
     else startTurn();
   });
 
+  /* ------------------------------------------------- Revoir une partie */
+  // Partie terminee : on rejoue l'historique coup par coup (position avant
+  // chaque coup, conservee dans game.history), sans toucher a la partie.
+  var Replay = {
+    open: function () {
+      if (!game || !game.over || !game.history.length) return;
+      game.replay = game.history.length;           // on part de la fin
+      $('#result').hidden = true;
+      $('#replay').hidden = false;
+      Replay.show();
+    },
+    go: function (r) {
+      if (!game || game.replay == null) return;
+      game.replay = Math.max(0, Math.min(game.history.length, r));
+      Replay.show();
+    },
+    show: function () {
+      var r = game.replay, n = game.history.length;
+      render();
+      setStatus(r === 0 ? t('rpStart', n) : t('rpMove', r, n, moveText(G.fromJSON(game.history[r - 1].state), game.history[r - 1].move)));
+      $('#rp-first').disabled = $('#rp-prev').disabled = r === 0;
+      $('#rp-next').disabled = $('#rp-last').disabled = r === n;
+    },
+    close: function () {
+      if (!game || game.replay == null) return;
+      game.replay = null;
+      shownPieces.fill(-1);
+      $('#replay').hidden = true;
+      $('#result').hidden = false;
+      render();
+      setStatus(t(game.state.winner && game.state.winner !== G.DRAW ? 'statusOver' : 'statusDraw'));
+    },
+  };
+  $('#review-btn').addEventListener('click', Replay.open);
+  $('#rp-first').addEventListener('click', function () { Replay.go(0); });
+  $('#rp-prev').addEventListener('click', function () { Replay.go(game.replay - 1); });
+  $('#rp-next').addEventListener('click', function () { Replay.go(game.replay + 1); });
+  $('#rp-last').addEventListener('click', function () { Replay.go(game.history.length); });
+  $('#rp-close').addEventListener('click', Replay.close);
+  document.addEventListener('keydown', function (e) {
+    if (!game || game.replay == null || E.screens.current() !== 'screen-play') return;
+    var k = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (k) { Replay.go(game.replay + k); e.preventDefault(); }
+    else if (e.key === 'Home') { Replay.go(0); e.preventDefault(); }
+    else if (e.key === 'End') { Replay.go(game.history.length); e.preventDefault(); }
+    else if (e.key === 'Escape') Replay.close();
+  });
+
   $('#quit-btn').addEventListener('click', goHome);
   $('#home-btn').addEventListener('click', goHome);
   $('#again-btn').addEventListener('click', function () {
@@ -668,12 +775,14 @@
       // Arrivee sur le jeu (nouvelle partie, reprise, ou bouton « suivant »).
       if (!game) { E.screens.show('screen-home'); return; }
       if (game.mode === 'tuto') Tuto.show();
+      else if (game.mode === 'puzzle') Puzzle.show();
       else if (game.over) render(); else startTurn();
       return;
     }
     // Quitter le jeu : on suspend l'IA ; la partie reste sauvegardee.
     clearTimeout(turnTimer);
     clearTimeout(Tuto.timer);
+    clearTimeout(Puzzle.timer);
     AIRunner.cancel();
     Odds.cancel();
     if (id === 'screen-home') refreshHome();
@@ -847,7 +956,7 @@
       Odds.cancel();
       $('#odds').hidden = true;
       setTutoUi(true);
-      E.sound.resume();
+      E.sound.resume(); Wood.wake();
       showPlay();
     },
     // Affiche l'etape courante (texte, boutons, cases mises en avant).
@@ -855,7 +964,9 @@
       var st = TUTO[Tuto.step], texts = t('tuto');
       $('#tuto-step').textContent = t('tutoStep', Tuto.step + 1, TUTO.length);
       $('#tuto-text').textContent = texts[Tuto.step];
+      $('#tuto-nudge').textContent = t('tutoTap');
       $('#tuto-nudge').hidden = true;
+      ['#pz-hint', '#pz-next', '#pz-list'].forEach(function (b) { $(b).hidden = true; });
       // « Suivant » garde sa place quand il est masque : le plateau ne saute pas
       $('#tuto-next').style.visibility = st.target != null || st.end || Tuto.busy ? 'hidden' : '';
       $('#tuto-next').hidden = !!st.end;
@@ -908,6 +1019,140 @@
     prefs.tutoSeen = true; savePrefs();
     $('#welcome').hidden = true;
   });
+
+  /* ---------------------------------------------------------------- Defis */
+  // « Gagnez en N coups » (positions et solveur : puzzles.js). Le joueur au
+  // trait doit forcer la victoire : un coup qui ne la force pas est refuse,
+  // avec une explication ; l'adversaire se defend au mieux. Les defis reussis
+  // sont retenus (store 'puzzles') ; rien d'autre n'est enregistre.
+  var PZ = window.HeraldisPuzzles;
+  var PZ_REPLY_DELAY = 650;
+  function solvedPuzzles() { return E.store.load('puzzles', {}).solved || []; }
+  function markSolved(n) {
+    var st = E.store.load('puzzles', {});
+    st.solved = solvedPuzzles();
+    if (st.solved.indexOf(n) === -1) st.solved.push(n);
+    E.store.save('puzzles', st);
+  }
+  function renderPuzzleList() {
+    var box = $('#puzzle-list'), done = solvedPuzzles();
+    box.textContent = '';
+    PZ.list.forEach(function (p, n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'puzzle-item' + (done.indexOf(n) !== -1 ? ' is-solved' : '');
+      var a = document.createElement('span');
+      a.textContent = t('pzItem', n + 1, p.k);
+      b.appendChild(a);
+      if (done.indexOf(n) !== -1) {
+        var c = document.createElement('span');
+        c.className = 'puzzle-done';
+        c.textContent = '✓ ' + t('pzSolvedMark');
+        b.appendChild(c);
+      }
+      b.addEventListener('click', function () { Puzzle.start(n); });
+      box.appendChild(b);
+    });
+  }
+  function nudge(text) { $('#tuto-nudge').textContent = text; $('#tuto-nudge').hidden = false; }
+
+  var Puzzle = {
+    n: 0, side: 1, left: 0, busy: false, solved: false, timer: null, msg: '',
+    start: function (n) {
+      stopTurn();
+      clearTimeout(Puzzle.timer);
+      var p = PZ.list[n], s = PZ.position(p), players = {};
+      players[s.toMove] = { type: 'human' };
+      players[3 - s.toMove] = { type: 'script' };
+      game = { mode: 'puzzle', players: players, state: s, history: [], over: false, paused: false, counted: true };
+      Puzzle.n = n; Puzzle.side = s.toMove; Puzzle.left = p.k; Puzzle.busy = false; Puzzle.solved = false;
+      Puzzle.msg = t('pzGoal', sideName(s.toMove), p.k);
+      hintCell = -1;
+      shownPieces.fill(-1);
+      $('#log-list').textContent = '';
+      showAiInfo(null);
+      Odds.cancel();
+      $('#odds').hidden = true;
+      setTutoUi(true);
+      E.sound.resume(); Wood.wake();
+      if (E.screens.current() === 'screen-play') Puzzle.show(); else showPlay();
+    },
+    show: function () {
+      $('#tuto-step').textContent = t('pzStep', Puzzle.n + 1, PZ.list.length);
+      $('#tuto-text').textContent = Puzzle.msg;
+      $('#tuto-nudge').hidden = true;
+      $('#tuto-next').hidden = true;
+      $('#tuto-play').hidden = true;
+      $('#pz-hint').hidden = Puzzle.solved;
+      $('#pz-hint').disabled = Puzzle.busy;
+      $('#pz-next').hidden = $('#pz-list').hidden = !Puzzle.solved;
+      litCells = [];
+      render();
+    },
+    click: function (i, cell) {
+      if (Puzzle.busy || Puzzle.solved || !isHumanTurn()) return;
+      var s = game.state, p = PZ.list[Puzzle.n];
+      if (!G.isLegal(s, i)) { nudge(whyIllegal(s, i)); refuse(cell); return; }
+      // 1er coup : la solution est connue ; ensuite, verification par le solveur
+      var ok = !game.history.length ? i === p.first
+        : PZ.winningMoves(G.fromJSON(G.toJSON(s)), Puzzle.left).indexOf(i) !== -1;
+      if (!ok) { nudge(t('pzWrong')); refuse(cell); return; }
+      Puzzle.left--;
+      doMove(i);
+    },
+    // Appele apres chaque coup (startTurn) : victoire, ou defense de l'adversaire.
+    afterMove: function () {
+      var s = game.state;
+      if (s.winner) {
+        game.over = true;
+        render();
+        if (s.winner === Puzzle.side) {
+          Puzzle.solved = true;
+          markSolved(Puzzle.n);
+          Puzzle.msg = t('pzSolved');
+          pid('player', Puzzle.side).classList.add('is-winner');
+          E.sound.feedback(true); E.haptic('success');
+        }
+        Puzzle.show();
+        return;
+      }
+      if (s.toMove !== Puzzle.side) {
+        Puzzle.busy = true;
+        Puzzle.msg = t('pzDefends');
+        Puzzle.show();
+        Puzzle.timer = setTimeout(function () {
+          if (!game || game.mode !== 'puzzle') return;
+          var r = PZ.defend(G.fromJSON(G.toJSON(game.state)), Puzzle.left);
+          Puzzle.busy = false;
+          Puzzle.msg = t('pzGood', Puzzle.left);
+          doMove(r);
+        }, PZ_REPLY_DELAY);
+        return;
+      }
+      Puzzle.show();
+    },
+    hint: function () {
+      if (Puzzle.busy || Puzzle.solved || !isHumanTurn()) return;
+      var p = PZ.list[Puzzle.n];
+      var wins = !game.history.length ? [p.first] : PZ.winningMoves(G.fromJSON(G.toJSON(game.state)), Puzzle.left);
+      hintCell = wins[0];
+      render();
+      spotlight(true);
+    },
+    list: function () {
+      stopTurn();
+      clearTimeout(Puzzle.timer);
+      renderPuzzleList();
+      E.screens.show('screen-puzzles');
+    },
+  };
+  $('#pz-hint').addEventListener('click', Puzzle.hint);
+  $('#pz-list').addEventListener('click', Puzzle.list);
+  $('#pz-next').addEventListener('click', function () {
+    if (Puzzle.n + 1 < PZ.list.length) Puzzle.start(Puzzle.n + 1); else Puzzle.list();
+  });
+  $('#puzzles-btn').addEventListener('click', function () { renderPuzzleList(); E.screens.show('screen-puzzles', { push: true }); });
+  $('#puzzles-back-btn').addEventListener('click', goHome);
 
   /* --------------------------------------------------------- Statistiques */
   function recordStats(w) {
@@ -1124,6 +1369,7 @@
     fillHomeLists();
     refreshHome();
     if (E.screens.current() === 'screen-stats') renderStats();
+    if (E.screens.current() === 'screen-puzzles') renderPuzzleList();
   }
   document.querySelectorAll('[data-set-lang]').forEach(function (b) {
     b.addEventListener('click', function () {

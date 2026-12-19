@@ -152,6 +152,7 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
 
 .toggle { display: flex; align-items: center; gap: 10px; padding: 7px 0; cursor: pointer; font-weight: 700; font-size: 0.92rem; }
 .toggle input { width: 20px; height: 20px; accent-color: var(--gold); flex: none; }
+.toggle-note { display: block; font-size: 0.76rem; font-weight: 600; color: var(--ink-dim); margin-top: 1px; }
 
 .dot { display: inline-block; width: 17px; height: 20px; flex: none; vertical-align: -4px; }   /* mini-pion (sprite) */
 
@@ -382,7 +383,7 @@ body.show-coords .cell--alliance .sym--2 { bottom: 8%; }
 .lg { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
 .lg--house {                                       /* case unie, cerclee de bois comme sur le plateau */
   box-sizing: border-box; width: 15px; height: 15px; vertical-align: -3px; border-radius: 4px;
-  background: #4A8458; border: 2px solid #6B4122;               /* contour egal sur les 4 cotes */
+  background: #4F8E5F; border: 2px solid #6B4122;               /* contour egal sur les 4 cotes */
 }
 .lg--last { border-radius: 50%; box-shadow: 0 0 0 2px #FFF; background: var(--maple); }
 .lg--cap { border-radius: 50%; box-shadow: 0 0 0 2px var(--red); background: var(--walnut); }
@@ -483,7 +484,7 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
 /* Choix FR / EN, en haut a gauche de l'entete (pendant d'un badge de version). */
 .lang-switch {
   position: absolute; top: 0; left: 0; z-index: 2; display: flex;
-  border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); border-radius: 999px; overflow: hidden;
 }
 .lang-switch button {
   font: inherit; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.08em; line-height: 1;
@@ -498,7 +499,8 @@ body.play-active .lang-switch { display: none; }           /* on change de langu
   width: 100%; background: var(--card); border: 2px solid var(--gold); border-radius: 16px; padding: 12px 14px 10px;
 }
 .tuto-step { font-size: 0.7rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
-.tuto-text { margin-top: 4px; min-height: 5.8em; line-height: 1.45; color: var(--ink); font-weight: 700; font-size: 0.95rem; }
+.tuto-body { margin-top: 4px; min-height: 5.6rem; }     /* 4 lignes : le texte et le rappel y tiennent, le plateau ne saute pas */
+.tuto-text { line-height: 1.45; color: var(--ink); font-weight: 700; font-size: 0.95rem; }
 .tuto-nudge { margin-top: 4px; color: var(--red); font-size: 0.85rem; font-weight: 800; }
 .tuto-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .tuto-actions .btn { padding: 8px 18px; font-size: 0.95rem; }
@@ -519,3 +521,31 @@ body.play-active .lang-switch { display: none; }           /* on change de langu
 .welcome-close:focus-visible { outline: 2px solid var(--focus); }
 /* compteur de reserve : palpite quand un pion capture y revient */
 #reserve-1, #reserve-2 { display: inline-block; }
+
+/* ------------------------------------------------ Revoir une partie */
+.link-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  background: none; border: 0; color: var(--gold); font: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn .ico { width: 1.1em; height: 1.1em; }
+.link-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.replay { width: 100%; }
+.replay-row { display: flex; gap: 6px; }
+.replay-row .btn { flex: 1 1 0; padding: 10px 6px; min-width: 0; }
+.replay-row .rp-close { flex: 2 1 0; }
+.replay-row .btn:disabled { opacity: 0.35; cursor: default; }
+
+/* ---------------------------------------------------------------- Defis */
+.home-links .btn { flex-direction: column; gap: 4px; padding: 10px 4px; font-size: 0.88rem; }
+.puzzles-intro { color: var(--ink-soft); line-height: 1.5; font-size: 0.93rem; }
+.puzzle-list { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.puzzle-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+  padding: 12px 14px; border-radius: 12px; cursor: pointer; text-align: left;
+  font: inherit; font-weight: 800; color: var(--ink); background: var(--bg); border: 2px solid var(--card-border);
+}
+.puzzle-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.puzzle-item.is-solved { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.puzzle-done { color: var(--gold); font-size: 0.82rem; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .puzzle-item:hover { border-color: var(--gold); } }

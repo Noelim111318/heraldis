@@ -45,7 +45,7 @@ GOLD = (232, 184, 74)
 
 FRAME = ((58, 34, 18), (122, 78, 42))        # noyer : sombre, clair
 
-LOUP, AIGLE, OURS, CERF, SANGLIER = (94, 115, 152), (201, 150, 46), (134, 87, 58), (74, 132, 88), (160, 65, 60)
+LOUP, AIGLE, OURS, CERF, SANGLIER = (82, 101, 133), (201, 150, 46), (155, 101, 67), (79, 142, 95), (138, 56, 52)
 
 CRESTS = os.path.join(ROOT, "crests")        # silhouettes (crests/<nom>.png)
 

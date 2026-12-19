@@ -254,3 +254,49 @@ test('capture : le pion pris rejoint la reserve de son proprietaire', { skip: SK
   assert.strictEqual(await p.textContent('#reserve-2'), '11');
   assert.deepStrictEqual(errors, []);
 });
+
+test('defis : mauvais coup refuse, solution acceptee, defi marque reussi', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  await p.click('#puzzles-btn');
+  await p.click('#puzzle-list .puzzle-item:nth-child(1)');
+  const wrong = await p.evaluate(() => {
+    const P = window.HeraldisPuzzles, s = P.position(P.list[0]);
+    return window.HeraldisGame.legalMoves(s).find((m) => m !== P.list[0].first);
+  });
+  const before = await p.$$eval('#board .piece', (l) => l.length);
+  await p.click(`#board .cell[data-i="${wrong}"]`, { force: true });
+  assert.ok(await p.isVisible('#tuto-nudge'));
+  assert.strictEqual(await p.$$eval('#board .piece', (l) => l.length), before, 'le mauvais coup n\'est pas joue');
+  for (let k = 0; k < 3 && !(await p.isVisible('#pz-next')); k++) {
+    await p.waitForFunction(() => !document.querySelector('#pz-hint').disabled && document.querySelector('#board .cell.is-playable'), null, { timeout: 10000 });
+    await p.click('#pz-hint');
+    const i = await p.$eval('#board .cell.is-hint', (c) => c.dataset.i);
+    await p.click(`#board .cell[data-i="${i}"]`, { force: true });
+    await p.waitForTimeout(900);
+  }
+  assert.ok(await p.isVisible('#pz-next'), 'defi reussi');
+  assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('heraldis:puzzles')).solved), [0]);
+  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('heraldis:game'))), null);
+  await p.click('#pz-list');
+  assert.strictEqual(await p.$$eval('.puzzle-item.is-solved', (l) => l.length), 1);
+  assert.deepStrictEqual(errors, []);
+});
+
+test('revoir une partie : coup par coup, puis retour au resultat', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo', tutoSeen: true });
+  await p.click('#start-btn');
+  for (const i of [12, 13, 14, 7, 2, 8, 13, 18, 11]) await p.click(`#board .cell[data-i="${i}"]`, { force: true });
+  await p.waitForSelector('#result:not([hidden])');
+  await p.click('#review-btn');
+  assert.ok(await p.isHidden('#result'));
+  await p.click('#rp-first');
+  assert.strictEqual(await p.$$eval('#board .piece', (l) => l.length), 0);
+  await p.click('#rp-next');
+  assert.match(await p.textContent('#status'), /Coup 1 \/ 9 : Clair pose en C3/);
+  await p.keyboard.press('End');
+  assert.match(await p.textContent('#status'), /Coup 9 \/ 9/);
+  await p.click('#rp-close');
+  assert.ok(await p.isVisible('#result'));
+  assert.strictEqual(await p.$$eval('#board .cell.is-win', (l) => l.length), 4);
+  assert.deepStrictEqual(errors, []);
+});

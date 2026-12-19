@@ -21,6 +21,7 @@ python3 -m http.server 8000
 | Fichier | Role |
 |---|---|
 | `data.js` | plateau, Maisons, IA proposees et leurs niveaux (`window.HERALDIS_DATA`) |
+| `puzzles.js` | les defis « gagnez en N coups » (positions generees par `tools/make-puzzles.js`) et leur solveur exhaustif (`HeraldisPuzzles`) |
 | `i18n.js` | textes de l'interface en francais et en anglais (`window.HERALDIS_I18N`) ; les regles et l'a-propos sont en deux blocs `data-lang` dans `index.html` |
 | `game.js` | moteur de regles pur (`HeraldisGame`) : Premier Serment, capture, immunite, Treve, passe, fin |
 | `ai.js` | les IA (`HeraldisAI.choose(state, id, cfg)`) et l'estimation des chances (`HeraldisAI.estimate`) |
@@ -32,7 +33,7 @@ python3 -m http.server 8000
 | `fonts/` | Cinzel (titres, OFL), auto-hebergee |
 | `regles-heraldis.pdf`, `heraldis-rules.pdf` | les regles en PDF, francais et anglais (bouton de l'ecran des regles), generes par `tools/make-rules-pdf.js` |
 | `engine/` | le moteur, **copie** depuis toolbox/pwa-engine (ne pas editer ici) |
-| `tools/tests/` | tests automatises : regles (`rules`), IA (`ai`), interface dans un vrai navigateur (`ui`, Playwright ; saute s'il est absent). Lances par GitHub avant chaque mise en ligne |
+| `tools/tests/` | tests automatises : regles (`rules`), IA (`ai`), defis (`puzzles`), interface dans un vrai navigateur (`ui`, Playwright ; saute s'il est absent). Lances par GitHub avant chaque mise en ligne |
 
 ## Outils de generation
 
@@ -41,6 +42,8 @@ python3 -m http.server 8000
 | `python3 tools/make-pawns.py` | apres modification du profil des pions (`PROFIL`, angle de vue, contours) : reecrit le sprite dans `index.html` |
 | `python3 tools/make-icons.py` | apres modification des pions ou des emblemes (icones + favicon ; necessite Pillow). Les pions viennent de `tools/pawn-*.png`, rendus depuis le sprite |
 | `node tools/make-rules-pdf.js` | apres modification du texte des regles (necessite Playwright) |
+| `node tools/make-puzzles.js` | pour regenerer les defis (tirage reproductible, chaque defi re-verifie : gain force en exactement N coups, solution unique), puis bump de version |
+| `node tools/make-print-board.js` | plateau a imprimer, A4 (`../docs/plateau-a-imprimer.pdf`, `../docs/heraldis-print-and-play-board.pdf` ; necessite Playwright). Hors de l'app |
 | `node tools/make-og-image.js` | apres modification du plateau ou de l'accroche : `og-image.jpg`, l'image d'apercu d'un lien vers l'app (balises `og:` d'`index.html`) |
 | `node tools/make-sell-sheet.js` | apres modification de la fiche de presentation (`../docs/fiche-heraldis.pdf`, `../docs/heraldis-sell-sheet.pdf` ; necessite Playwright). Hors de l'app : pas de changement de version |
 

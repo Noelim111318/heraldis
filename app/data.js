@@ -13,11 +13,11 @@
     // Les cinq Maisons Fondatrices. `key` sert dans BOARD ci-dessous ;
     // `crest` = embleme crests/<crest>.png (silhouette, teintee en CSS).
     houses: [
-      { key: 'L', name: 'Loup',     crest: 'loup', color: '#5E7398' },
+      { key: 'L', name: 'Loup',     crest: 'loup', color: '#526585' },
       { key: 'A', name: 'Aigle',    crest: 'aigle', color: '#C9962E' },
-      { key: 'O', name: 'Ours',     crest: 'ours', color: '#86573A' },
-      { key: 'C', name: 'Cerf',     crest: 'cerf', color: '#4A8458' },
-      { key: 'S', name: 'Sanglier', crest: 'sanglier', color: '#A0413C' },
+      { key: 'O', name: 'Ours',     crest: 'ours', color: '#9B6543' },
+      { key: 'C', name: 'Cerf',     crest: 'cerf', color: '#4F8E5F' },
+      { key: 'S', name: 'Sanglier', crest: 'sanglier', color: '#8A3834' },
     ],
 
     // Plateau 5x5, ligne par ligne (regles §2). 1 lettre = Maison Fondatrice,
