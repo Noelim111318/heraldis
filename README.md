@@ -7,12 +7,18 @@ Un jeu de société abstrait pour **2 joueurs**, de **Jean-Sébastien MERMIN**.
 
 **[▶ Jouer en ligne](https://noelim111318.github.io/heraldis/)** ·
 **[Règles (PDF, 1 page)](https://noelim111318.github.io/heraldis/regles-heraldis.pdf)** ·
+[Rules in English (PDF)](https://noelim111318.github.io/heraldis/heraldis-rules.pdf) ·
 [Règles (texte)](REGLES.md)
 
 <p align="center">
   <img src="docs/captures/accueil.jpg" width="260" alt="Écran d'accueil : choix du mode et de l'adversaire">
   <img src="docs/captures/partie.jpg" width="260" alt="Partie en cours sur le plateau de 25 blasons">
   <img src="docs/captures/regles.jpg" width="260" alt="Règles du jeu dans l'application">
+</p>
+
+<p align="center">
+  <img src="docs/captures/partie.gif" width="280" alt="Une partie complète entre deux adversaires de l'ordinateur, jusqu'à la victoire"><br>
+  <em>Une partie complète en 20 secondes : le Grand Maître contre le Stratège.</em>
 </p>
 
 ## Le jeu
