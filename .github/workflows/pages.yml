@@ -24,7 +24,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Tests (regles + IA)
+      - name: Navigateur pour les tests d'interface (Playwright)
+        run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium-headless-shell
+      - name: Tests (regles, IA, interface)
         run: node --test app/tools/tests/*.test.js
       - name: Controle de l'app (versions, APP_SHELL, identifiants)
         run: bash app/tools/check-app.sh app

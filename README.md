@@ -45,10 +45,15 @@ sans publicité ni collecte de données.
   ordinateur** pour observer des parties.
 - **Cinq adversaires** de force croissante (le Novice, l'Écuyer, le Chevalier, le
   Stratège, le Grand Maître), chacun en trois niveaux.
-- **Aides de jeu** facultatives (dernier coup, pions capturables, Trêve,
+- **Aides de jeu** facultatives (dernier coup, Trêve, pions capturables,
   coordonnées), **conseil** à la demande, **estimation des chances** de victoire,
   annulation, reprise d'une partie interrompue, statistiques.
+- **Tutoriel guidé** : une courte partie commentée sur le vrai plateau, pour apprendre
+  les règles en deux minutes.
 - **Règles intégrées** et téléchargeables en PDF.
+- **Français et anglais** : on passe de l'un à l'autre d'un geste (FR / EN), règles et
+  PDF compris.
+- S'adapte au téléphone (portrait ou paysage), à la tablette et à l'ordinateur.
 
 ## Contact
 
@@ -76,7 +81,7 @@ GitHub Pages à chaque mise à jour (`.github/workflows/pages.yml`), après les 
 ```
 cd app
 python3 -m http.server 8000          # puis http://localhost:8000
-node --test tools/tests/*.test.js    # tests des règles et des IA
+node --test tools/tests/*.test.js    # tests : règles, IA, interface (navigateur)
 ./tools/check-app.sh                 # contrôle de l'application
 ```
 

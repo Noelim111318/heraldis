@@ -8,7 +8,7 @@
  *     puis ajoute tout nouveau fichier statique a APP_SHELL ci-dessous.
  */
 self.APP_SLUG = 'heraldis';
-self.APP_VERSION = 'v1.9.1';
+self.APP_VERSION = 'v1.10.0';
 
 self.APP_SHELL = [
   './',
@@ -16,12 +16,14 @@ self.APP_SHELL = [
   './app.css',
   './app.js',
   './data.js',
+  './i18n.js',
   './game.js',
   './ai.js',
   './ai-worker.js',
   './manifest.json',
   './favicon.ico',
   './regles-heraldis.pdf',
+  './heraldis-rules.pdf',
   './fonts/cinzel-latin.woff2',
   './fonts/OFL-cinzel.txt',
   './fonts/OFL-nunito.txt',

@@ -3,7 +3,9 @@
 Le jeu Heraldis (regles : `../REGLES.md`) en PWA installable,
 hors-ligne, sans build. Construite sur **pwa-engine** (dossier `engine/`).
 
-Modes : contre l'ordinateur, a deux sur le meme appareil, IA contre IA.
+Modes : contre l'ordinateur, a deux sur le meme appareil, IA contre IA, et un
+tutoriel guide. En francais et en anglais (choix FR / EN dans l'entete ; par defaut,
+la langue du navigateur).
 
 ## Lancer en local
 
@@ -19,17 +21,18 @@ python3 -m http.server 8000
 | Fichier | Role |
 |---|---|
 | `data.js` | plateau, Maisons, IA proposees et leurs niveaux (`window.HERALDIS_DATA`) |
+| `i18n.js` | textes de l'interface en francais et en anglais (`window.HERALDIS_I18N`) ; les regles et l'a-propos sont en deux blocs `data-lang` dans `index.html` |
 | `game.js` | moteur de regles pur (`HeraldisGame`) : Premier Serment, capture, immunite, Treve, passe, fin |
 | `ai.js` | les IA (`HeraldisAI.choose(state, id, cfg)`) et l'estimation des chances (`HeraldisAI.estimate`) |
 | `ai-worker.js` | execute l'IA dans un Web Worker (repli automatique sur la page si indisponible) ; un 2e Worker estime les chances de victoire |
-| `app.js` | ecrans, deroulement de la partie, aides de jeu, annuler, conseil, sauvegarde, statistiques |
+| `app.js` | ecrans, deroulement de la partie, aides de jeu, annuler, conseil, tutoriel guide, langue, sauvegarde, statistiques |
 | `app.css` | theme (tokens `:root`) + plateau, cases creusees, contours des pions |
 | `index.html` | ecrans + sprites SVG (pions generes par `tools/make-pawns.py`, icones des boutons) |
 | `crests/` | les 5 emblemes des Maisons (silhouettes, teintees en CSS : dorure satinee sur le plateau) |
 | `fonts/` | Cinzel (titres, OFL), auto-hebergee |
-| `regles-heraldis.pdf` | les regles en PDF (bouton de l'ecran des regles), genere par `tools/make-rules-pdf.js` |
+| `regles-heraldis.pdf`, `heraldis-rules.pdf` | les regles en PDF, francais et anglais (bouton de l'ecran des regles), generes par `tools/make-rules-pdf.js` |
 | `engine/` | le moteur, **copie** depuis toolbox/pwa-engine (ne pas editer ici) |
-| `tools/tests/` | tests Node des regles et des IA |
+| `tools/tests/` | tests automatises : regles (`rules`), IA (`ai`), interface dans un vrai navigateur (`ui`, Playwright ; saute s'il est absent). Lances par GitHub avant chaque mise en ligne |
 
 ## Outils de generation
 
@@ -64,7 +67,7 @@ comptent. Les niveaux se reglent dans `data.js`.
 ## Verifier
 
 ```
-node --test tools/tests/*.test.js      # regles + IA
+node --test tools/tests/*.test.js      # regles + IA + interface (Playwright, optionnel)
 ./tools/check-app.sh                   # versions, APP_SHELL, identifiants
 ```
 

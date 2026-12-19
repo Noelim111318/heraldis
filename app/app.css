@@ -78,7 +78,7 @@ h2 { font-size: 1.2rem; font-weight: 900; color: var(--gold); }
 
 /* ------------------------------------------------------------- Boutons */
 .btn--soft {
-  background: var(--card); color: var(--ink); border: 1px solid var(--card-border);
+  background: var(--card); color: var(--ink); border: 2px solid var(--panel-border);   /* comme les panneaux */
   font-size: 0.92rem;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -109,20 +109,21 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
 .seg--pieces { margin-bottom: 4px; }
 .seg--pieces .dot { width: 22px; height: 26px; }
 /* mini-palet : plus large que haut (cadre recentre par applyPieceStyle) */
-.dot.dot--disc { width: 20px; height: 17px; vertical-align: -3px; }
-.seg--pieces .dot.dot--disc { width: 28px; height: 24px; }
-/* Modes de jeu : icone toujours au-dessus du texte (meme rendu pour les trois). */
-#mode-seg span { flex-direction: column; gap: 3px; }
+.dot.dot--disc { width: 20px; height: 19px; vertical-align: -4px; }
+.seg--pieces .dot.dot--disc { width: 28px; height: 26px; }
+/* Modes de jeu et choix du camp : icone toujours au-dessus du texte (meme rendu partout). */
+#mode-seg input + span, #side-seg input + span { flex-direction: column; gap: 3px; }
+#side-seg .ico { width: 1.35em; height: 1.35em; }
 #mode-seg .ico { width: 1.35em; height: 1.35em; }
 .seg label { flex: 1 1 0; min-width: 0; display: flex; }       /* le bouton remplit toute la hauteur de la rangee */
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg span {
+.seg input + span {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
   padding: 10px 8px; border-radius: 12px; cursor: pointer; text-align: center;
   background: var(--bg); border: 2px solid var(--card-border);
   font-weight: 800; font-size: 0.88rem; line-height: 1.15; min-height: 44px;
 }
-.seg span small { font-weight: 700; font-size: 0.7rem; color: var(--ink-dim); width: 100%; }
+.seg input + span small { font-weight: 700; font-size: 0.7rem; color: var(--ink-dim); width: 100%; }
 .seg input:checked + span { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--bg)); }
 .seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -143,7 +144,7 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
 
 .demo-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
 .select-field { display: flex; flex-direction: column; gap: 4px; font-weight: 800; font-size: 0.85rem; }
-.select-field span { display: flex; align-items: center; gap: 6px; }
+.select-field > span { display: flex; align-items: center; gap: 6px; }
 .select-field select {
   padding: 10px; border-radius: 10px; background: var(--bg); color: var(--ink);
   border: 2px solid var(--card-border);
@@ -161,7 +162,7 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
   padding: 8px 10px; min-width: 0; transition: border-color .2s ease, box-shadow .2s ease;
 }
 .player.is-turn { border-color: var(--gold); box-shadow: 0 0 16px color-mix(in srgb, var(--gold) 35%, transparent); }
-.player.is-winner { border-color: var(--green); box-shadow: 0 0 18px color-mix(in srgb, var(--green) 45%, transparent); }
+.player.is-winner { border-color: var(--gold); box-shadow: 0 0 20px color-mix(in srgb, var(--gold) 50%, transparent); }
 .player-head { display: flex; align-items: center; gap: 6px; font-weight: 900; }
 .player-name {                    /* « Le Grand Maître » : deux lignes plutot que tronque */
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
@@ -237,7 +238,7 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
   box-shadow: var(--lip);
 }
 .cell--alliance { background: linear-gradient(135deg, var(--c1) 0 50%, var(--c2) 50% 100%); }
-.cell--house { box-shadow: inset 0 0 0 3px var(--gold), var(--lip); }
+/* Maisons : plus de lisere dore, la couleur unie suffit (les Alliances sont bicolores). */
 .cell::before {                                   /* bois peint : le grain transparait */
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -260,6 +261,16 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
 .crest--cerf { --crest: url(crests/cerf.png); }
 .crest--sanglier { --crest: url(crests/sanglier.png); }
 .crest--inline { width: 1.35em; height: 1.35em; vertical-align: -0.35em; background: var(--gold); }
+/* Regles : pastille a la couleur de la Maison (c'est par la couleur qu'on la
+   reconnait sur le plateau), embleme en creme. */
+.house-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.55em; height: 1.55em; border-radius: 5px; vertical-align: -0.42em;
+  background: var(--hc); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.house-chip .crest--inline { width: 1.15em; height: 1.15em; vertical-align: 0; background: #F5EAD2; }
+/* Le petit plateau des regles se montre comme en jeu par defaut : sans emblemes. */
+.board--mini .sym { display: none; }
 
 .sym {                                            /* sous les pions, comme sur un vrai plateau */
   position: absolute; z-index: 1; line-height: 1; pointer-events: none;
@@ -295,10 +306,9 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
   100% { transform: translate(-50%, -75%); opacity: 1; }
 }
 
+/* Pas d'effet de survol : un bord blanc se confondrait avec le conseil ; le
+   curseur suffit a la souris. */
 .cell.is-playable { cursor: pointer; }
-@media (hover: hover) and (pointer: fine) {
-  .cell.is-playable:hover { box-shadow: inset 0 0 0 3px #fff, var(--lip); }
-}
 /* Aides de jeu (reglages, coupees par defaut) : halos fixes, sans animation en
    boucle (repeindre les pions a chaque image ralentissait l'app). */
 /* Contour net et symetrique qui epouse la silhouette : filtre SVG de
@@ -311,9 +321,23 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
 /* Les deux a la fois (le coup adverse que l'on peut reprendre) : contour parti
    blanc / rouge. Plus specifique que les deux regles ci-dessus. */
 .board.show-last.show-captures .cell.is-last.is-capturable .piece .pawn use { filter: url(#pw-outline-both); }
-/* Vainqueur / conseil : contour net, sans halo. */
-.cell.is-win { outline: 3px solid var(--green); outline-offset: -3px; }
-.cell.is-hint { outline: 3px solid var(--blue); outline-offset: -3px; }
+/* Victoire : comme au Premier Serment, tout s'assombrit sauf la ligne gagnante
+   (cases et pions), sans couleur ajoutee. */
+.board.has-winner .cell:not(.is-win)::before { background: rgba(8, 9, 16, 0.62); }
+.board.has-winner .cell:not(.is-win) .piece { filter: brightness(0.45); }
+/* Conseil : projecteur bref (classe .is-spot posee ~1 s) qui assombrit tout sauf
+   la case conseillee, puis il reste un bord blanc net autour de la case.
+   Assombrir durablement ferait croire les autres cases interdites. Fondu en
+   opacite / filtre : pas de repeinture. */
+.cell::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  border-radius: inherit; background: rgba(8, 9, 16, 0.62);
+  opacity: 0; transition: opacity 0.35s ease;
+}
+.piece { transition: filter 0.35s ease; }
+.board.is-spot .cell:not(.is-hint)::after { opacity: 1; }
+.board.is-spot .cell:not(.is-hint) .piece { filter: brightness(0.45); }
+.cell.is-hint::after { opacity: 1; background: none; box-shadow: inset 0 0 0 3px #FFF; }   /* au-dessus du grain */
 .truce {
   position: absolute; z-index: 3; top: 4%; right: 5%; width: calc(var(--bw) * 0.05); height: calc(var(--bw) * 0.05);
   color: #FFF; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
@@ -354,12 +378,16 @@ body.show-coords .cell--alliance .sym--2 { bottom: 8%; }
   display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px;
   font-size: 0.75rem; color: var(--ink-dim); font-weight: 700;
 }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }   /* meme ecart pour toutes les icones */
 .lg { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
-.lg--house { box-shadow: inset 0 0 0 2px var(--gold); background: var(--card); }
+.lg--house {                                       /* case unie, cerclee de bois comme sur le plateau */
+  box-sizing: border-box; width: 15px; height: 15px; vertical-align: -3px; border-radius: 4px;
+  background: #4A8458; border: 2px solid #6B4122;               /* contour egal sur les 4 cotes */
+}
 .lg--last { border-radius: 50%; box-shadow: 0 0 0 2px #FFF; background: var(--maple); }
 .lg--cap { border-radius: 50%; box-shadow: 0 0 0 2px var(--red); background: var(--walnut); }
 .lg--both {                                        /* anneau parti : blanc a gauche, rouge a droite */
-  width: 16px; height: 16px; margin: -2px; border-radius: 50%; border: 2px solid transparent;
+  width: 16px; height: 16px; margin: -2px 0; border-radius: 50%; border: 2px solid transparent;
   background: var(--walnut) padding-box, linear-gradient(90deg, #FFF 50%, var(--red) 50%) border-box;
 }
 
@@ -402,8 +430,78 @@ body.show-coords .cell--alliance .sym--2 { bottom: 8%; }
 @media (max-width: 380px) {
   .player { padding: 6px 8px; }
   .player-houses { font-size: 1.2rem; gap: 2px; }
-  .seg span { font-size: 0.8rem; padding: 8px 4px; }
+  .seg input + span { font-size: 0.8rem; padding: 8px 4px; }
 }
 @media (min-width: 520px) {
   .demo-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* Ecran large et couche (ordinateur, tablette ou telephone a l'horizontale) :
+   le plateau a gauche, aussi grand que la hauteur le permet, et tout le reste
+   (joueurs, statut, boutons, legende) dans une colonne a droite, pour que la
+   partie tienne sans defiler. */
+@media (orientation: landscape) and (min-width: 760px) {
+  body.play-active {
+    /* limite par la hauteur, et par la largeur restante a cote de la colonne */
+    --bw: min(clamp(260px, calc(100vh - 100px), 780px), calc(100vw - var(--side) - 64px));
+    --bw: min(clamp(260px, calc(100dvh - 100px), 780px), calc(100vw - var(--side) - 64px));
+    --side: clamp(270px, 32vw, 360px);
+  }
+  body.play-active .container { max-width: calc(var(--bw) + var(--side) + 28px); }
+  #screen-play.active {
+    display: grid; column-gap: 28px; row-gap: 12px;
+    grid-template-columns: var(--bw) var(--side);
+    grid-template-rows: repeat(9, auto) 1fr;    /* la derniere piste absorbe la hauteur du plateau */
+    align-items: start;
+  }
+  #screen-play > * { grid-column: 2; }
+  #screen-play > .board-wrap { grid-column: 1; grid-row: 1 / -1; }
+  #screen-play .players { grid-template-columns: 1fr; }
+  #screen-play .odds, #screen-play .ai-info { margin-top: 0; }
+  #screen-play .ai-info { text-align: left; }
+  #screen-play .legend { justify-content: flex-start; }
+  #screen-play .log summary { text-align: left; padding-left: 0; }
+}
+/* Telephone a l'horizontale (peu de hauteur) : sans l'entete, joueurs cote a
+   cote, pour que boutons et legende restent visibles. */
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 520px) {
+  body.play-active {
+    --bw: calc(100vh - 28px); --bw: calc(100dvh - 28px); --side: clamp(300px, 40vw, 400px);
+    padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  body.play-active .header { display: none; }
+  body.play-active .container { padding-top: 0; padding-bottom: 0; }
+  #screen-play.active { row-gap: 8px; }
+  #screen-play .players { grid-template-columns: 1fr 1fr; }
+  /* fin de partie : la carte du resultat remplace statut, legende et historique */
+  #screen-play:has(#result:not([hidden])) :is(.status, .legend, .log) { display: none; }
+}
+
+/* -------------------------------------------------------------- Langue */
+/* Regles et a propos existent en deux blocs : celui de l'autre langue est masque. */
+html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: none !important; }
+/* Choix FR / EN, en haut a gauche de l'entete (pendant d'un badge de version). */
+.lang-switch {
+  position: absolute; top: 0; left: 0; z-index: 2; display: flex;
+  border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden;
+}
+.lang-switch button {
+  font: inherit; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.08em; line-height: 1;
+  padding: 5px 9px; border: 0; background: transparent; color: var(--ink-dim); cursor: pointer;
+}
+.lang-switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); }
+.lang-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+body.play-active .lang-switch { display: none; }           /* on change de langue hors partie */
+
+/* ------------------------------------------------------------ Tutoriel */
+.tuto {
+  width: 100%; background: var(--card); border: 2px solid var(--gold); border-radius: 16px; padding: 12px 14px 10px;
+}
+.tuto-step { font-size: 0.7rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
+.tuto-text { margin-top: 4px; min-height: 5.8em; line-height: 1.45; color: var(--ink); font-weight: 700; font-size: 0.95rem; }
+.tuto-nudge { margin-top: 4px; color: var(--red); font-size: 0.85rem; font-weight: 800; }
+.tuto-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.tuto-actions .btn { padding: 8px 18px; font-size: 0.95rem; }
+/* cases mises en lumiere : les autres s'assombrissent (meme voile que le conseil) */
+.board.is-focus .cell:not(.is-lit)::after { opacity: 1; }
+.board.is-focus .cell:not(.is-lit) .piece { filter: brightness(0.45); }

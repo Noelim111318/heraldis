@@ -172,10 +172,9 @@ def paint_cell(img, box, c1, c2, seed, crests=()):
     elif len(crests) == 2:                    # Alliance : un embleme par moitie
         put_crest(img, crests[0], x0 + w * 0.29, y0 + h * 0.29, w * 0.46)
         put_crest(img, crests[1], x0 + w * 0.71, y0 + h * 0.71, w * 0.46)
-    if not c2:                                # Maison : liseré d'or
-        stroke(img, "rounded_rectangle", [x0, y0, x1 - 1, y1 - 1], radius=radius, outline=GOLD + (255,), width=max(2, int(w * 0.06)))
-    else:
-        stroke(img, "rounded_rectangle", [x0, y0, x1 - 1, y1 - 1], radius=radius, outline=(0, 0, 0, 110), width=max(1, int(w * 0.015)))
+    # meme fin bord sombre pour toutes les cases : une Maison se reconnait a sa
+    # couleur unie (plus de lisere dore, comme en jeu)
+    stroke(img, "rounded_rectangle", [x0, y0, x1 - 1, y1 - 1], radius=radius, outline=(0, 0, 0, 110), width=max(1, int(w * 0.015)))
 
 
 # Style des pions de l'icone : "disc" (palet, style par defaut du jeu) ou "pawn".

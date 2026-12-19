@@ -7,10 +7,11 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.9.1';
+  var APP_VERSION = 'v1.10.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
+  var I18N = window.HERALDIS_I18N;
   var PASS = G.PASS;
 
   E.boot({
@@ -42,32 +43,50 @@
     },
   });
   var prefs = Object.assign({
-    mode: 'ai', ai: 'minimax', level: 'moyen', side: '1',
+    // Par defaut, une premiere partie battable : le Chevalier en Facile.
+    mode: 'ai', ai: 'mcts', level: 'facile', side: '1',
     demo1: 'minimax:moyen', demo2: 'mcts-heavy:moyen',
-    captures: false, lastMove: true, truce: true, odds: true,
+    // Chances de victoire coupees par defaut : avis de l'ordinateur, pas une regle
+    // (et des l'ouverture la barre laisserait croire a un avantage du 1er joueur).
+    captures: false, lastMove: true, truce: true, odds: false,
     sound: true, haptic: true, coords: false, crests: false, pieces: 'disc',
   }, E.store.load('prefs', {}));
   function savePrefs() { E.store.save('prefs', prefs); }
+
+  /* ------------------------------------------------------------- Langue */
+  // Francais ou anglais (textes dans i18n.js). Sans choix enregistre : la
+  // langue du navigateur (francais si elle l'est, anglais sinon).
+  var lang = I18N.langs.indexOf(prefs.lang) !== -1 ? prefs.lang
+    : (/^fr\b/i.test(navigator.language || '') ? 'fr' : 'en');
+  // t('cle', args...) : texte de la langue courante (repli sur le francais).
+  function t(key) {
+    var v = I18N[lang][key];
+    if (v === undefined) v = I18N.fr[key];
+    return typeof v === 'function' ? v.apply(null, Array.prototype.slice.call(arguments, 1)) : v;
+  }
+  function sideName(p) { return t(p === 1 ? 'light' : 'dark'); }
+  function houseName(k) { return t('houses')[k]; }
+  function cellName(i) { return G.CELLS[i].syms.map(houseName).join(' + '); }
+  function cellAt(i) { return G.CELLS[i].label + ' (' + cellName(i) + ')'; }
+  // Texte d'un coup (historique, annonce), a calculer AVANT de le jouer.
+  function moveText(s, m) {
+    var who = sideName(s.toMove);
+    if (m === PASS) return t('movePass', who);
+    return t(s.board[m] ? 'moveCapture' : 'movePlace', who, cellAt(m));
+  }
+  function fmtNum(x, digits) { return x.toFixed(digits).replace('.', t('decimal')); }
+  function fmtInt(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, t('thousands')); }
 
   function aiById(id) {
     for (var i = 0; i < D.ais.length; i++) if (D.ais[i].id === id) return D.ais[i];
     return D.ais[0];
   }
-  function levelName(id) {
-    for (var i = 0; i < D.levels.length; i++) if (D.levels[i].id === id) return D.levels[i].name;
-    return '';
-  }
-  // « de » + nom, accorde : du Chevalier, de l'Écuyer, de la Dame, de Clair.
-  function deName(name) {
-    if (/^Le /.test(name)) return 'du ' + name.slice(3);
-    if (/^Les /.test(name)) return 'des ' + name.slice(4);
-    if (/^La /.test(name)) return 'de la ' + name.slice(3);
-    if (/^L['’]/.test(name)) return "de l'" + name.slice(2);
-    return 'de ' + name;
-  }
+  function aiText(id, key) { var a = t('ais')[id] || I18N.fr.ais[id]; return a ? a[key] : ''; }
+  function aiName(id) { return aiText(aiById(id).id, 'name'); }
+  function levelName(id) { return t('levels')[id] || ''; }
   function aiLabel(ai, level) {
     var a = aiById(ai);
-    return a.name + (a.levels ? ' · ' + levelName(level) : '');
+    return aiName(ai) + (a.levels ? ' · ' + levelName(level) : '');
   }
   function aiCfg(ai, level) {
     var a = aiById(ai);
@@ -79,7 +98,8 @@
   // Mini-pions (accueil, fiches des joueurs) : meme style que le plateau. Le
   // palet n'occupe que le bas du cadre du pion : on recadre sur lui. Les icones
   // du choix de style (.dot--fixed) ne changent pas.
-  var DOT_VIEWBOX = { disc: '8 46 84 72', pawn: '0 0 100 120' };
+  // cadre du palet : x 13..87, y 52..120 (voir PALET dans tools/make-pawns.py) + marge
+  var DOT_VIEWBOX = { disc: '11 50 78 73', pawn: '0 0 100 120' };
   function applyPieceStyle() {
     var kind = pieceKind();
     document.querySelectorAll('svg.dot:not(.dot--fixed)').forEach(function (svg) {
@@ -147,7 +167,6 @@
     var box = pid('houses', p);
     D.houses.forEach(function (h, k) {
       var s = crest(k);
-      s.title = h.name;
       s.style.setProperty('--hc', h.color);
       box.appendChild(s);
     });
@@ -157,7 +176,21 @@
   var game = null;           // { mode, players:{1,2}, state, history:[], over, paused, counted }
   var turnTimer = null;
   var hintCell = -1;
+  var litCells = [];         // tutoriel : cases mises en lumiere (les autres s'assombrissent)
   var shownPieces = new Int8Array(25).fill(-1);
+
+  // Nom et sous-titre affiches d'un joueur, dans la langue courante (les noms
+  // enregistres avec la partie ne servent plus qu'aux anciennes versions).
+  function playerInfo(p) {
+    var pl = game.players[p];
+    if (pl.type === 'script') return { name: t('tutoOpponent'), sub: sideName(p) };   // tutoriel
+    if (pl.type === 'ai') {
+      var lv = aiById(pl.ai).levels ? levelName(pl.level || 'moyen') : '';
+      return { name: aiName(pl.ai), sub: game.mode === 'demo' ? sideName(p) + (lv ? ' · ' + lv : '') : lv };
+    }
+    if (game.mode === 'duo') return { name: sideName(p), sub: t('playerN', p) };
+    return { name: t('you'), sub: sideName(p) };
+  }
 
   function makePlayers(mode) {
     var P = {};
@@ -191,6 +224,7 @@
     };
     shownPieces.fill(-1);
     $('#log-list').textContent = '';
+    setTutoUi(false);
     showAiInfo(null);
     Odds.reset();
     saveGame();
@@ -199,6 +233,7 @@
   }
 
   function saveGame() {
+    if (game && game.mode === 'tuto') return;          // le tutoriel n'est jamais enregistre
     // Pas de partie en cours : la cle est videe, pas supprimee (diag.html
     // signale toute cle qui disparait comme une possible perte de donnees).
     if (!game || game.over) { E.store.save('game', null); return; }
@@ -228,6 +263,7 @@
     stopTurn();
     game = g;
     shownPieces.fill(-1);
+    setTutoUi(false);
     rebuildLog();
     showAiInfo(null);
     Odds.reset();
@@ -253,6 +289,8 @@
   function startTurn() {
     stopTurn();
     hintCell = -1;
+    spotlight(false);
+    if (game.mode === 'tuto') { render(); Tuto.afterMove(); return; }
     var s = game.state;
     if (s.winner) { endGame(); return; }
     if (game.mode === 'demo' && s.ply >= DEMO_MAX_PLY) { endGame(true); return; }
@@ -262,13 +300,13 @@
     var moves = G.legalMoves(s);
 
     if (moves.length === 1 && moves[0] === PASS) {             // §3 : passe automatique
-      setStatus(G.playerName(p) + ' n\'a plus de pion en réserve : il passe.');
+      setStatus(t('passes', sideName(p)));
       turnTimer = setTimeout(function () { doMove(PASS); }, 1300);
       return;
     }
     if (pl.type === 'ai') {
-      if (game.paused) { setStatus('Pause.'); return; }
-      setStatus(pl.name + ' réfléchit', true);
+      if (game.paused) { setStatus(t('paused')); return; }
+      setStatus(t('thinking', playerInfo(p).name), true);
       boardEl.classList.add('is-busy');
       var started = Date.now(), ply0 = s.ply;
       var minDelay = game.mode === 'demo' ? DEMO_DELAY : AI_MIN_DELAY;
@@ -283,16 +321,15 @@
       return;
     }
     // Humain
-    var who = game.mode === 'duo' ? 'Au tour de ' + G.playerName(p) : 'À vous de jouer';
-    if (s.ply === 0) who += ' — Premier Serment : ouvrez sur une Alliance.';
-    else who += '.';
+    var who = game.mode === 'duo' ? t('turnOf', sideName(p)) : t('yourTurn');
+    who += s.ply === 0 ? t('firstOath') : '.';
     setStatus(who);
   }
 
   function doMove(m) {
     var s = game.state;
     if (!G.isLegal(s, m)) return;
-    var text = G.describe(s, m);
+    var text = moveText(s, m);
     var capture = m !== PASS && s.board[m] !== 0;
     game.history.push({ state: G.toJSON(s), move: m, text: text });
     G.play(s, m);
@@ -309,27 +346,27 @@
     game.over = true;
     stopTurn();
     render();
-    if (capped) { OddsRunner.cancel(); Odds.show(0.5); } else Odds.update();
+    if (capped) { Odds.cancel(); Odds.show(0.5); } else Odds.update();
     E.store.save('game', null);
     var title, sub = '';
     var w = capped ? G.DRAW : s.winner;
     var humanWon = w !== G.DRAW && game.players[w].type === 'human';
     if (w === G.DRAW) {
-      title = 'Match nul';
-      sub = capped ? 'Partie arrêtée après ' + DEMO_MAX_PLY + ' coups.' : 'Le plateau est plein, sans alignement.';
+      title = t('draw');
+      sub = capped ? t('drawCapped', DEMO_MAX_PLY) : t('drawFull');
     } else if (game.mode === 'ai') {
-      title = humanWon ? 'Victoire !' : 'Défaite…';
-      sub = humanWon ? 'Vous alignez quatre blasons.' : game.players[w].name + ' aligne quatre blasons.';
+      title = t(humanWon ? 'win' : 'loss');
+      sub = humanWon ? t('youAlign') : t('aligns', playerInfo(w).name);
     } else {
-      title = 'Victoire ' + (game.mode === 'demo' ? deName(game.players[w].name) + ' (' + G.playerName(w) + ')' : 'de ' + G.playerName(w));
-      sub = 'Quatre blasons alignés en ' + Math.ceil(s.ply / 2) + ' tours.';
+      title = game.mode === 'demo' ? t('winDemo', playerInfo(w).name, sideName(w)) : t('winDuo', sideName(w));
+      sub = t('inTurns', Math.ceil(s.ply / 2));
     }
     // couronne (sprite #i-crown) devant toute victoire
     $('#result-title').innerHTML = (w !== G.DRAW && !(game.mode === 'ai' && !humanWon) ? icon('crown') : '') + '<span></span>';
     $('#result-title').lastChild.textContent = title;
     $('#result-sub').textContent = sub;
     $('#result').hidden = false;
-    setStatus(w === G.DRAW ? 'Partie nulle.' : 'Partie terminée.');
+    setStatus(t(w === G.DRAW ? 'statusDraw' : 'statusOver'));
     [1, 2].forEach(function (p) { pid('player', p).classList.toggle('is-winner', w === p); });
     E.announce(title + '. ' + sub, true);
 
@@ -347,6 +384,7 @@
     var cell = e.target.closest('.cell');
     if (!cell || !game) return;
     var i = Number(cell.dataset.i);
+    if (game.mode === 'tuto') { Tuto.click(i, cell); return; }
     if (!isHumanTurn()) return;
     var s = game.state;
     if (G.isLegal(s, i)) {
@@ -355,27 +393,29 @@
       return;
     }
     // Coup refuse : on explique pourquoi.
-    var why = whyIllegal(s, i);
-    setStatus(why);
+    setStatus(whyIllegal(s, i));
+    refuse(cell);
+  });
+
+  function refuse(cell) {
     cell.classList.remove('shake');
     void cell.offsetWidth;
     cell.classList.add('shake');
     E.haptic('error');
     tone(180, 0.12, 'square', 0, 0.06);
-  });
+  }
 
   function whyIllegal(s, i) {
     var p = s.toMove, v = s.board[i], c = G.CELLS[i];
-    if (s.ply === 0 && c.house) return 'Premier Serment : le tout premier coup doit se jouer sur une Alliance.';
-    if (v === p) return 'Cette case est déjà à vous.';
-    if (v && c.house) return 'Maison Fondatrice : ce pion est immunisé, il ne peut jamais être capturé.';
-    if (v && i === s.truce) return 'Trêve : vous ne pouvez pas reprendre immédiatement cette case.';
+    if (s.ply === 0 && c.house) return t('whyOath');
+    if (v === p) return t('whyOwn');
+    if (v && c.house) return t('whyHouse');
+    if (v && i === s.truce) return t('whyTruce');
     if (v) {
-      var missing = c.syms.filter(function (k) { return !(s.hmask[p] & (1 << k)); })
-        .map(function (k) { return D.houses[k].name; });
-      return 'Pour capturer cette Alliance, il vous faut une Maison ' + missing.join(' et une Maison ') + '.';
+      var missing = c.syms.filter(function (k) { return !(s.hmask[p] & (1 << k)); }).map(houseName);
+      return t('whyNeed', missing);
     }
-    return 'Coup impossible.';
+    return t('whyNo');
   }
 
   /* --------------------------------------------------------------- Rendu */
@@ -391,11 +431,15 @@
   function render() {
     var s = game.state;
     var human = isHumanTurn();
-    var legal = human ? G.legalMoves(s) : [];
+    var tuto = game.mode === 'tuto';
+    // tutoriel : seule la case de l'etape est jouable
+    var legal = !human ? [] : tuto ? (hintCell >= 0 ? [hintCell] : []) : G.legalMoves(s);
     boardEl.classList.toggle('show-captures', !!prefs.captures && human);
     boardEl.classList.toggle('show-last', !!prefs.lastMove);
     boardEl.classList.toggle('is-busy', !human && !game.over);
     var winSet = s.winLine || [];
+    boardEl.classList.toggle('has-winner', winSet.length > 0);
+    boardEl.classList.toggle('is-focus', litCells.length > 0);
 
     for (var i = 0; i < 25; i++) {
       var el = cellEls[i], v = s.board[i], c = G.CELLS[i];
@@ -419,32 +463,34 @@
       el.classList.toggle('has-piece', !!v);
       el.classList.toggle('is-playable', isLegal);
       el.classList.toggle('is-capturable', isLegal && !!v);
-      el.classList.toggle('is-locked', human && s.ply === 0 && c.house);
+      el.classList.toggle('is-locked', human && !tuto && s.ply === 0 && c.house);   // tutoriel : il met lui-meme en avant
       el.classList.toggle('is-last', s.lastMove === i && !s.winner);
       el.classList.toggle('is-win', winSet.indexOf(i) !== -1);
       el.classList.toggle('is-hint', hintCell === i);
+      el.classList.toggle('is-lit', litCells.indexOf(i) !== -1);
 
       var truce = el.querySelector('.truce');
-      var showTruce = !!prefs.truce && s.truce === i && !s.winner;
+      var showTruce = (!!prefs.truce || tuto) && s.truce === i && !s.winner;
       if (showTruce && !truce) {
         truce = document.createElement('span');
         truce.className = 'truce';
         truce.innerHTML = '<svg aria-hidden="true"><use href="#i-flag"/></svg>';
-        truce.title = 'Trêve';
+        truce.title = t('truce');
         el.appendChild(truce);
       } else if (!showTruce && truce) truce.remove();
 
-      var label = c.label + ', ' + (c.house ? 'Maison ' : 'Alliance ') + G.cellName(i) + ', ' +
-        (v ? 'pion ' + G.playerName(v) : 'vide') +
-        (isLegal && v && prefs.captures ? ', capturable' : '') + (showTruce ? ', sous Trêve' : '');
+      var label = c.label + ', ' + t(c.house ? 'cellHouse' : 'cellAlliance') + ' ' + cellName(i) + ', ' +
+        (v ? t('cellPiece', sideName(v)) : t('cellEmpty')) +
+        (isLegal && v && prefs.captures ? ', ' + t('cellCapturable') : '') + (showTruce ? ', ' + t('cellTruce') : '') +
+        (hintCell === i ? ', ' + t('cellHinted') : '');
       el.setAttribute('aria-label', label);
       el.setAttribute('aria-disabled', isLegal ? 'false' : 'true');
     }
 
     [1, 2].forEach(function (p) {
-      var pl = game.players[p];
-      pid('name', p).textContent = pl.name;
-      pid('sub', p).textContent = pl.sub || '';
+      var info = playerInfo(p);
+      pid('name', p).textContent = info.name;
+      pid('sub', p).textContent = info.sub;
       var r = G.reserve(s, p);
       pid('reserve', p).textContent = r;
       pid('reserve', p).parentNode.classList.toggle('is-empty', r === 0);
@@ -464,14 +510,15 @@
   }
 
   function renderActions() {
-    var demo = game.mode === 'demo';
-    var undoable = !demo && !game.over && lastUndoIndex() >= 0;
-    $('#undo-btn').hidden = demo;
+    var demo = game.mode === 'demo', tuto = game.mode === 'tuto';
+    var undoable = !demo && !tuto && !game.over && lastUndoIndex() >= 0;
+    $('#undo-btn').hidden = demo || tuto;
     $('#undo-btn').disabled = !undoable;
-    $('#hint-btn').hidden = demo;
+    $('#hint-btn').hidden = demo || tuto;
     $('#hint-btn').disabled = !isHumanTurn();
     $('#pause-btn').hidden = !demo || game.over;
-    $('#pause-btn').innerHTML = game.paused ? icon('play') + '<span>Reprendre</span>' : icon('pause') + '<span>Pause</span>';
+    $('#pause-btn').innerHTML = game.paused ? icon('play') + '<span></span>' : icon('pause') + '<span></span>';
+    $('#pause-btn').lastChild.textContent = t(game.paused ? 'resumePlay' : 'pause');
     $('#actions').classList.toggle('is-over', game.over);
   }
 
@@ -482,24 +529,23 @@
     el.classList.toggle('has-ai', !!game && (game.players[1].type === 'ai' || game.players[2].type === 'ai'));
     var l1 = '', l2 = [];
     if (pl && info) {
-      l1 = aiById(pl.ai).name + (pl.level && aiById(pl.ai).levels ? ' (' + levelName(pl.level).toLowerCase() + ')' : '');
-      if (info.ms != null) l1 += ' · ' + (info.ms < 100 ? '< 0,1' : (info.ms / 1000).toFixed(1).replace('.', ',')) + ' s';
-      l2.push(aiById(pl.ai).tech);
-      if (info.forced) l2.push('coup forcé');
+      l1 = aiName(pl.ai) + (pl.level && aiById(pl.ai).levels ? ' (' + levelName(pl.level).toLowerCase() + ')' : '');
+      if (info.ms != null) l1 += ' · ' + (info.ms < 100 ? '< ' + fmtNum(0.1, 1) : fmtNum(info.ms / 1000, 1)) + ' s';
+      l2.push(aiText(aiById(pl.ai).id, 'tech'));
+      if (info.forced) l2.push(t('aiForced'));
       else if (info.depth != null) {
-        l2.push('profondeur ' + info.depth);
-        l2.push(fmtInt(info.nodes) + ' positions');
-        if (info.mate) l2.push(info.score > 0 ? 'gain forcé' : 'se sait perdu');
+        l2.push(t('aiDepth', info.depth));
+        l2.push(t('aiPositions', fmtInt(info.nodes)));
+        if (info.mate) l2.push(t(info.score > 0 ? 'aiWinForced' : 'aiLost'));
       } else if (info.iterations != null) {
-        l2.push(fmtInt(info.iterations) + ' simulations');
+        l2.push(t('aiSims', fmtInt(info.iterations)));
       } else if (info.moves != null) {
-        l2.push(info.moves + ' coups ' + (pl.ai === 'random' ? 'possibles' : 'évalués'));
+        l2.push(t(pl.ai === 'random' ? 'aiMovesPossible' : 'aiMovesEval', info.moves));
       }
     }
     $('#ai-info-1').textContent = l1;
     $('#ai-info-2').textContent = l2.join(' · ');
   }
-  function fmtInt(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 
   function addLog(text) {
     var li = document.createElement('li');
@@ -508,7 +554,8 @@
   }
   function rebuildLog() {
     $('#log-list').textContent = '';
-    game.history.forEach(function (h) { addLog(h.text); });
+    // texte recalcule depuis la position : suit la langue courante
+    game.history.forEach(function (h) { addLog(moveText(G.fromJSON(h.state), h.move)); });
   }
 
   function tone(freq, dur, type, at, peak) {
@@ -537,27 +584,35 @@
     showAiInfo(null);
     saveGame();
     startTurn();
-    setStatus('Coup annulé. ' + $('#status').textContent);
+    setStatus(t('undone') + ' ' + $('#status').textContent);
   });
+
+  // Conseil : projecteur bref sur la case, puis le seul bord blanc (voir app.css).
+  var spotTimer = null;
+  function spotlight(on) {
+    clearTimeout(spotTimer);
+    boardEl.classList.toggle('is-spot', on);
+    if (on) spotTimer = setTimeout(function () { boardEl.classList.remove('is-spot'); }, 1100);
+  }
 
   $('#hint-btn').addEventListener('click', function () {
     if (!isHumanTurn()) return;
     var s = game.state, ply0 = s.ply;
-    setStatus('Recherche d\'un conseil', true);
+    setStatus(t('hintSearch'), true);
     $('#hint-btn').disabled = true;
     AIRunner.think(s, D.hintAi.id, aiCfg(D.hintAi.id, D.hintAi.level), function (res) {
       if (!game || game.state !== s || s.ply !== ply0 || !isHumanTurn()) return;
       hintCell = res.move;
       render();
-      setStatus(res.move === PASS ? 'Conseil : passer.'
-        : 'Conseil : ' + (s.board[res.move] ? 'capturer ' : 'poser en ') + G.CELLS[res.move].label + ' (' + G.cellName(res.move) + ').');
+      spotlight(res.move !== PASS);
+      setStatus(res.move === PASS ? t('hintPass') : t(s.board[res.move] ? 'hintCapture' : 'hintPlace', cellAt(res.move)));
     });
   });
 
   $('#pause-btn').addEventListener('click', function () {
     if (!game || game.mode !== 'demo' || game.over) return;
     game.paused = !game.paused;
-    if (game.paused) { stopTurn(); setStatus('Pause.'); renderActions(); }
+    if (game.paused) { stopTurn(); setStatus(t('paused')); renderActions(); }
     else startTurn();
   });
 
@@ -581,13 +636,15 @@
     if (id === 'screen-play') {
       // Arrivee sur le jeu (nouvelle partie, reprise, ou bouton « suivant »).
       if (!game) { E.screens.show('screen-home'); return; }
-      if (game.over) render(); else startTurn();
+      if (game.mode === 'tuto') Tuto.show();
+      else if (game.over) render(); else startTurn();
       return;
     }
     // Quitter le jeu : on suspend l'IA ; la partie reste sauvegardee.
     clearTimeout(turnTimer);
+    clearTimeout(Tuto.timer);
     AIRunner.cancel();
-    OddsRunner.cancel();
+    Odds.cancel();
     if (id === 'screen-home') refreshHome();
   });
   E.on('screen:back', function () { E.screens.show('screen-home'); });
@@ -664,32 +721,156 @@
   // Barre bicolore sous les joueurs : probabilite de victoire de chacun
   // (nulle comptee pour moitie), recalculee apres chaque coup dans son propre
   // Worker. La valeur precedente reste affichee pendant le calcul.
-  var ODDS_TIME = 600;
+  // Le calcul passe toujours APRES l'affichage du coup, et jamais pendant que
+  // l'ordinateur reflechit (partie contre l'IA) : sur telephone, les deux
+  // calculs et l'animation se disputaient le processeur (ralentissement
+  // mesure). La barre garde sa valeur pendant le tour de l'IA et se met a jour
+  // pendant que le joueur reflechit.
+  var ODDS_TIME = 400;          // duree du calcul (Worker)
+  var ODDS_DELAY = 350;         // laisse le pion se poser et l'ecran se redessiner
+  var oddsTimer = null;
+  function whenIdle(fn) {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 600 });
+    else setTimeout(fn, 0);
+  }
   var Odds = {
     update: function () {
       var el = $('#odds');
       el.hidden = !prefs.odds;
-      if (!prefs.odds || !game) { OddsRunner.cancel(); return; }
+      Odds.cancel();
+      if (!prefs.odds || !game) return;
       var s = game.state, ply0 = s.ply;
-      if (s.winner) { OddsRunner.cancel(); Odds.show(s.winner === 1 ? 1 : s.winner === 2 ? 0 : 0.5); return; }
+      if (s.winner) { Odds.show(s.winner === 1 ? 1 : s.winner === 2 ? 0 : 0.5); return; }
+      if (game.mode === 'ai' && current().type === 'ai') return;     // l'IA reflechit : on attend
       el.classList.add('is-computing');
-      OddsRunner.estimate(s, { time: ODDS_TIME }, function (res) {
-        if (!game || game.state !== s || s.ply !== ply0) return;
-        el.classList.remove('is-computing');
-        Odds.show(res.light);
-      });
+      oddsTimer = setTimeout(function () {
+        oddsTimer = null;
+        whenIdle(function () {
+          if (!game || game.state !== s || s.ply !== ply0) return;
+          OddsRunner.estimate(s, { time: ODDS_TIME }, function (res) {
+            if (!game || game.state !== s || s.ply !== ply0) return;
+            el.classList.remove('is-computing');
+            Odds.show(res.light);
+          });
+        });
+      }, ODDS_DELAY);
+    },
+    cancel: function () {
+      clearTimeout(oddsTimer);
+      oddsTimer = null;
+      OddsRunner.cancel();
+      $('#odds').classList.remove('is-computing');
     },
     show: function (light) {
       var pc = Math.round(Math.max(0, Math.min(1, light)) * 100);
       var fill = $('#odds-fill');
       fill.style.transform = 'translateX(' + (pc - 100) + '%)';
       fill.classList.toggle('is-full', pc === 0 || pc === 100);   // pas de trait de separation au bord
-      $('#odds-t1').textContent = pc + ' %';
-      $('#odds-t2').textContent = (100 - pc) + ' %';
-      $('#odds').setAttribute('aria-label', 'Chances de victoire : Clair ' + pc + ' %, Foncé ' + (100 - pc) + ' %');
+      $('#odds-t1').textContent = t('pct', pc);
+      $('#odds-t2').textContent = t('pct', 100 - pc);
+      $('#odds').setAttribute('aria-label', t('oddsAria', t('pct', pc), t('pct', 100 - pc)));
     },
-    reset: function () { OddsRunner.cancel(); Odds.show(0.5); },
+    reset: function () { Odds.cancel(); Odds.show(0.5); },
   };
+
+  /* ------------------------------------------------------------- Tutoriel */
+  // Partie guidee, ecrite a l'avance (textes : t('tuto')[n]). Chaque etape a
+  // soit une case a jouer (`target`, encadree de blanc, seule jouable), soit un
+  // bouton « Suivant ». `reply` : coup fixe de l'adversaire apres le joueur
+  // (ou apres « Suivant » pour une etape sans case). `lit` : cases mises en
+  // lumiere. Rien n'est enregistre : ni partie, ni statistiques.
+  var HOUSE_CELLS = G.CELLS.filter(function (c) { return c.house; }).map(function (c) { return c.i; });
+  var TUTO = [
+    {},                                   // le but
+    { lit: HOUSE_CELLS },                 // Maisons et Alliances
+    { target: 12, reply: 13 },            // Premier Serment : une Alliance
+    { target: 14, reply: 7 },             // Maison Sanglier : immunite
+    { target: 2, reply: 8 },              // Maison Ours : prerequis d'Alliance
+    { target: 13 },                       // capture de Sanglier + Ours
+    { lit: [13], reply: 18 },             // la Treve
+    { target: 11 },                       // quatrieme pion aligne : victoire
+    { end: true },
+  ];
+  var TUTO_REPLY_DELAY = 700;
+
+  function setTutoUi(on) {
+    $('#tuto').hidden = !on;
+    $('#status').hidden = on;
+    if (!on) { litCells = []; boardEl.classList.remove('is-focus'); }
+  }
+
+  var Tuto = {
+    step: 0, busy: false, timer: null,
+    start: function () {
+      stopTurn();
+      clearTimeout(Tuto.timer);
+      game = {
+        mode: 'tuto', players: { 1: { type: 'human' }, 2: { type: 'script' } },
+        state: G.newGame(), history: [], over: false, paused: false, counted: true,
+      };
+      Tuto.step = 0; Tuto.busy = false;
+      shownPieces.fill(-1);
+      $('#log-list').textContent = '';
+      showAiInfo(null);
+      Odds.cancel();
+      $('#odds').hidden = true;
+      setTutoUi(true);
+      E.sound.resume();
+      showPlay();
+    },
+    // Affiche l'etape courante (texte, boutons, cases mises en avant).
+    show: function () {
+      var st = TUTO[Tuto.step], texts = t('tuto');
+      $('#tuto-step').textContent = t('tutoStep', Tuto.step + 1, TUTO.length);
+      $('#tuto-text').textContent = texts[Tuto.step];
+      $('#tuto-nudge').hidden = true;
+      // « Suivant » garde sa place quand il est masque : le plateau ne saute pas
+      $('#tuto-next').style.visibility = st.target != null || st.end || Tuto.busy ? 'hidden' : '';
+      $('#tuto-next').hidden = !!st.end;
+      $('#tuto-play').hidden = !st.end;
+      litCells = st.lit || [];
+      hintCell = st.target != null && !Tuto.busy ? st.target : -1;
+      render();
+      spotlight(hintCell >= 0);
+    },
+    go: function (n) { Tuto.step = n; Tuto.show(); },
+    // Coup ecrit de l'adversaire, apres un court temps de « reflexion ».
+    reply: function (m) {
+      Tuto.busy = true;
+      Tuto.show();
+      Tuto.timer = setTimeout(function () {
+        Tuto.busy = false;
+        if (game && game.mode === 'tuto') doMove(m);
+      }, TUTO_REPLY_DELAY);
+    },
+    // Appele apres chaque coup (startTurn) : reponse ecrite, ou etape suivante.
+    afterMove: function () {
+      var st = TUTO[Tuto.step];
+      if (game.state.winner) {
+        game.over = true;
+        render();
+        pid('player', 1).classList.add('is-winner');
+        E.sound.feedback(true); E.haptic('success');
+      }
+      if (game.state.toMove === 2 && st.target != null && st.reply != null && !game.state.winner) Tuto.reply(st.reply);
+      else Tuto.go(Tuto.step + 1);
+    },
+    next: function () {
+      var st = TUTO[Tuto.step];
+      if (Tuto.busy || st.target != null || st.end) return;
+      if (st.reply != null) Tuto.reply(st.reply); else Tuto.go(Tuto.step + 1);
+    },
+    click: function (i, cell) {
+      var st = TUTO[Tuto.step];
+      if (!Tuto.busy && st.target === i && isHumanTurn()) { E.sound.resume(); doMove(i); return; }
+      if (Tuto.busy || st.target == null) return;
+      $('#tuto-nudge').hidden = false;
+      refuse(cell);
+    },
+  };
+  $('#tuto-next').addEventListener('click', Tuto.next);
+  $('#tuto-play').addEventListener('click', function () { setTutoUi(false); newGame(); });
+  $('#tuto-btn').addEventListener('click', Tuto.start);
 
   /* --------------------------------------------------------- Statistiques */
   function recordStats(w) {
@@ -718,7 +899,7 @@
     if (!keys.length) {
       var p = document.createElement('p');
       p.className = 'stats-empty';
-      p.textContent = 'Aucune partie terminée pour l\'instant.';
+      p.textContent = t('statsEmpty');
       body.appendChild(p);
       return;
     }
@@ -728,14 +909,14 @@
         .forEach(function (k) { if (st[k]) aiKeys.push(k); });
     });
     if (aiKeys.length) {
-      body.appendChild(table('Contre l\'ordinateur', ['Adversaire', 'Parties', 'V', 'D', 'N', '% V'], aiKeys.map(function (k) {
+      body.appendChild(table(t('statsVsAi'), t('statsHeadAi'), aiKeys.map(function (k) {
         var r = st[k], n = r.w + r.l + r.d, parts = k.split(':');
-        return [aiLabel(parts[1], parts[2]), n, [r.w, 'w'], [r.l, 'l'], r.d, n ? Math.round(100 * r.w / n) + ' %' : '–'];
+        return [aiLabel(parts[1], parts[2]), n, [r.w, 'w'], [r.l, 'l'], r.d, n ? t('pct', Math.round(100 * r.w / n)) : '–'];
       })));
     }
     if (st.duo) {
       var r = st.duo;
-      body.appendChild(table('À deux', ['', 'Parties', 'Clair', 'Foncé', 'Nulles'], [['Total', r.w + r.l + r.d, r.w, r.l, r.d]]));
+      body.appendChild(table(t('statsDuo'), t('statsHeadDuo'), [[t('statsTotal'), r.w + r.l + r.d, r.w, r.l, r.d]]));
     }
   }
 
@@ -765,61 +946,71 @@
   }
 
   /* ------------------------------------------------------------- Accueil */
-  function buildHome() {
+  // Listes de l'accueil (adversaires, niveaux, IA de la demo) : reconstruites
+  // a chaque changement de langue.
+  function fillHomeLists() {
     var list = $('#ai-list');
+    list.textContent = '';
     D.ais.forEach(function (a) {
       var lab = document.createElement('label');
       lab.className = 'ai-opt';
       var inp = document.createElement('input');
       inp.type = 'radio'; inp.name = 'ai'; inp.value = a.id;
       var span = document.createElement('span');
-      var nm = document.createElement('span'); nm.className = 'ai-name'; nm.textContent = a.name;
+      var nm = document.createElement('span'); nm.className = 'ai-name'; nm.textContent = aiName(a.id);
       var force = document.createElement('small'); force.textContent = '★★★★★'.slice(0, a.stars || 1); nm.appendChild(force);
-      var ds = document.createElement('span'); ds.className = 'ai-desc'; ds.textContent = a.desc;
-      var tc = document.createElement('span'); tc.className = 'ai-tech'; tc.textContent = a.tech; ds.appendChild(tc);
+      var ds = document.createElement('span'); ds.className = 'ai-desc'; ds.textContent = aiText(a.id, 'desc');
+      var tc = document.createElement('span'); tc.className = 'ai-tech'; tc.textContent = aiText(a.id, 'tech'); ds.appendChild(tc);
       span.appendChild(nm); span.appendChild(ds);
       lab.appendChild(inp); lab.appendChild(span);
       list.appendChild(lab);
     });
     var seg = $('#level-seg');
+    seg.textContent = '';
     D.levels.forEach(function (l) {
       var lab = document.createElement('label');
       var inp = document.createElement('input');
       inp.type = 'radio'; inp.name = 'level'; inp.value = l.id;
-      var span = document.createElement('span'); span.textContent = l.name;
+      var span = document.createElement('span'); span.textContent = levelName(l.id);
       lab.appendChild(inp); lab.appendChild(span);
       seg.appendChild(lab);
     });
     [1, 2].forEach(function (p) {
       var sel = pid('demo-ai', p);
+      sel.textContent = '';
       D.ais.forEach(function (a) {
         (a.levels ? D.levels : [null]).forEach(function (l) {
           var o = document.createElement('option');
           o.value = a.id + (l ? ':' + l.id : '');
-          o.textContent = a.name + (l ? ' — ' + l.name : '');
+          o.textContent = aiName(a.id) + (l ? ' — ' + levelName(l.id) : '');
           sel.appendChild(o);
         });
       });
       sel.value = prefs['demo' + p];
       if (!sel.value) sel.selectedIndex = 0;
+    });
+    setRadio('ai', prefs.ai);
+    setRadio('level', prefs.level);
+  }
+
+  function buildHome() {
+    fillHomeLists();
+    [1, 2].forEach(function (p) {
+      var sel = pid('demo-ai', p);
       sel.addEventListener('change', function () { prefs['demo' + p] = sel.value; savePrefs(); });
     });
 
     setRadio('mode', prefs.mode);
-    setRadio('ai', prefs.ai);
-    setRadio('level', prefs.level);
     setRadio('side', prefs.side);
     setRadio('pieces', prefs.pieces);
     applyPieceStyle();
-    ['mode', 'ai', 'level', 'side', 'pieces'].forEach(function (name) {
-      document.querySelectorAll('input[name="' + name + '"]').forEach(function (inp) {
-        inp.addEventListener('change', function () {
-          if (inp.checked) {
-            prefs[name] = inp.value; savePrefs(); refreshHome();
-            if (name === 'pieces') { applyPieceStyle(); shownPieces.fill(-1); if (game) render(); }
-          }
-        });
-      });
+    // un seul ecouteur (delegation) : les listes sont reconstruites au changement de langue
+    var RADIOS = ['mode', 'ai', 'level', 'side', 'pieces'];
+    $('#screen-home').addEventListener('change', function (e) {
+      var inp = e.target;
+      if (!inp.checked || RADIOS.indexOf(inp.name) === -1) return;
+      prefs[inp.name] = inp.value; savePrefs(); refreshHome();
+      if (inp.name === 'pieces') { applyPieceStyle(); shownPieces.fill(-1); if (game) render(); }
     });
 
     // aides de jeu (toutes coupees par defaut) + chances de victoire
@@ -863,9 +1054,9 @@
     var btn = $('#resume-btn');
     btn.hidden = !saved;
     if (saved) {
-      var modeTxt = saved.mode === 'duo' ? 'à deux' : saved.mode === 'demo' ? 'IA contre IA' : 'contre ' + ((saved.players[1].type === 'ai' ? saved.players[1] : saved.players[2]).name || 'l\'IA');
+      var opp = saved.players[1].type === 'ai' ? saved.players[1] : saved.players[2];
       btn.innerHTML = icon('play') + '<span></span>';
-      btn.lastChild.textContent = 'Reprendre la partie ' + modeTxt + ' (coup ' + ((saved.state && saved.state.ply) + 1) + ')';
+      btn.lastChild.textContent = t('resume', saved.mode, opp.ai ? aiName(opp.ai) : '', ((saved.state && saved.state.ply) + 1));
     }
   }
 
@@ -873,12 +1064,43 @@
   var rawHaptic = E.haptic;
   E.haptic = function (t) { if (prefs.haptic) rawHaptic(t); };
 
+  // Applique la langue : HTML statique (data-i18n, data-i18n-attr), blocs
+  // data-lang (CSS, via <html lang>), listes de l'accueil, textes du moteur.
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-attr]').forEach(function (el) {
+      el.dataset.i18nAttr.split(';').forEach(function (pair) {
+        var kv = pair.split(':');
+        if (kv.length === 2) el.setAttribute(kv[0].trim(), t(kv[1].trim()));
+      });
+    });
+    document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+    });
+    [1, 2].forEach(function (p) {
+      Array.prototype.forEach.call(pid('houses', p).children, function (s, k) { s.title = houseName(k); });
+    });
+    E.setStrings({ installIosHint: t('iosHint') });
+    fillHomeLists();
+    refreshHome();
+    if (E.screens.current() === 'screen-stats') renderStats();
+  }
+  document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.setLang === lang) return;
+      lang = prefs.lang = b.dataset.setLang;
+      savePrefs();
+      applyLang();
+    });
+  });
+
   /* --------------------------------------------------------------- Cablage */
   buildHome();
-  refreshHome();
+  applyLang();
 
   $('#start-btn').addEventListener('click', function () {
-    if (E.store.load('game', null) && !window.confirm('Abandonner la partie en cours et en commencer une nouvelle ?')) return;
+    if (E.store.load('game', null) && !window.confirm(t('confirmNew'))) return;
     newGame();
   });
   $('#resume-btn').addEventListener('click', resumeGame);
@@ -892,7 +1114,7 @@
   $('#about-back-btn').addEventListener('click', goHome);
   $('#stats-back-btn').addEventListener('click', goHome);
   $('#stats-reset-btn').addEventListener('click', function () {
-    if (!window.confirm('Effacer toutes les statistiques ?')) return;
+    if (!window.confirm(t('confirmStats'))) return;
     E.store.remove('stats');
     renderStats();
   });

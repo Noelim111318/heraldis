@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-/* Genere regles-heraldis.pdf (a la racine de l'app) a partir de l'ecran des
- * regles de l'app : meme texte, meme plateau, sans la section « Dans
- * l'application » (.rules-app). Mise en page A4 sur papier clair.
+/* Genere regles-heraldis.pdf (francais) et heraldis-rules.pdf (anglais), a la
+ * racine de l'app, a partir de l'ecran des regles de l'app : meme texte, meme
+ * plateau, sans la section « Dans l'application » (.rules-app). Mise en page
+ * A4 sur papier clair.
  *
  *   node tools/make-rules-pdf.js
  *
@@ -21,7 +22,13 @@ try { ({ chromium } = require('playwright')); } catch (e) {
 }
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'regles-heraldis.pdf');
+// Par langue : fichier, sous-titre et pied de page.
+const LANGS = {
+  fr: { out: 'regles-heraldis.pdf', head: 'Règles du jeu · un jeu de Jean-Sébastien MERMIN',
+    foot: 'Heraldis — un jeu de Jean-Sébastien MERMIN · © 2026, tous droits réservés' },
+  en: { out: 'heraldis-rules.pdf', head: 'Rules of the game · a game by Jean-Sébastien MERMIN',
+    foot: 'Heraldis — a game by Jean-Sébastien MERMIN · © 2026, all rights reserved' },
+};
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 
@@ -41,8 +48,8 @@ body::before { display: none !important; }
 .rules strong { color: #140E08 !important; }
 .rules .rules-meta { color: #6B5E4A !important; font-size: 10pt !important; text-align: center; }
 .rules .example { background: #F1E7D2 !important; border-left-color: #B88A2E !important; }
-.crest-img { width: 1.35em; height: 1.35em; vertical-align: -0.35em; }
-.board-img { display: block; width: 52mm; height: 52mm; margin: 2mm auto 1mm; break-inside: avoid; border-radius: 2.2mm; }
+.crest-img { width: 1.15em; height: 1.15em; vertical-align: 0; }
+.board-img { display: block; width: 46mm; height: 46mm; margin: 2mm auto 1mm; break-inside: avoid; border-radius: 2.2mm; }
 `;
 
 function serve() {
@@ -58,11 +65,14 @@ function serve() {
   });
 }
 
-(async () => {
-  const srv = await serve();
-  const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
-  const browser = await chromium.launch();
+async function makePdf(browser, url, lang) {
+  const L = LANGS[lang];
+  const OUT = path.join(ROOT, L.out);
   const page = await (await browser.newContext({ serviceWorkers: 'block', deviceScaleFactor: 3, viewport: { width: 390, height: 900 } })).newPage();
+  await page.addInitScript((lg) => {
+    localStorage.setItem('heraldis:__schema', '1');
+    localStorage.setItem('heraldis:prefs', JSON.stringify({ lang: lg }));
+  }, lang);
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready);
   // Le plateau (filtres SVG de grain) est capture une fois en image : sinon le
@@ -71,19 +81,20 @@ function serve() {
   await page.waitForTimeout(300);
   await page.addStyleTag({ content: 'html,body,#screen-rules,.rules{background:#FFFFFF!important} body::before{display:none!important}' });
   const png = (await page.locator('#rules-board').screenshot({ scale: 'device', type: 'jpeg', quality: 86 })).toString('base64');
-  // Emblemes du texte : images dorees (le masque CSS laisse un trait parasite en PDF)
+  // Emblemes du texte : images creme, posees sur les pastilles de couleur (le masque CSS laisse un trait parasite en PDF)
   const crests = await page.evaluate(async () => {
     const out = {};
     for (const n of ['loup', 'aigle', 'ours', 'cerf', 'sanglier']) {
       const im = new Image(); im.src = 'crests/' + n + '.png'; await im.decode();
       const c = document.createElement('canvas'); c.width = c.height = 96;
       const g = c.getContext('2d'); g.drawImage(im, 0, 0, 96, 96);
-      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#A87C22'; g.fillRect(0, 0, 96, 96);
+      // embleme creme, pose sur la pastille de couleur
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#F5EAD2'; g.fillRect(0, 0, 96, 96);
       out[n] = c.toDataURL('image/png');
     }
     return out;
   });
-  await page.evaluate(([css, png, crests]) => {
+  await page.evaluate(([css, png, crests, lang, head]) => {
     document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
     const rules = document.querySelector('.rules').cloneNode(true);
     const img = document.createElement('img');
@@ -97,15 +108,16 @@ function serve() {
       sp.replaceWith(ci);
     });
     rules.querySelectorAll('.rules-app').forEach((n) => n.remove());
+    rules.querySelectorAll('[data-lang]').forEach((n) => { if (n.dataset.lang !== lang) n.remove(); });
     const sprites = Array.from(document.querySelectorAll('body > svg')).map((s) => s.outerHTML).join('');
     document.body.className = '';
     document.body.innerHTML = sprites +
-      '<header class="print-head"><h1>⚜ Heraldis</h1><p>Règles du jeu · un jeu de Jean-Sébastien MERMIN</p></header>';
+      '<header class="print-head"><h1>⚜ Heraldis</h1><p>' + head + '</p></header>';
     document.body.appendChild(rules);
     const st = document.createElement('style');
     st.textContent = css;
     document.head.appendChild(st);
-  }, [PRINT_CSS, png, crests]);
+  }, [PRINT_CSS, png, crests, lang, L.head]);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   await page.emulateMedia({ media: 'print' });
@@ -113,9 +125,17 @@ function serve() {
     path: OUT, format: 'A4', printBackground: true, preferCSSPageSize: true,
     displayHeaderFooter: true, headerTemplate: '<div></div>',
     footerTemplate: '<div style="width:100%;text-align:center;font:8pt sans-serif;color:#8A7A60">'
-      + 'Heraldis — un jeu de Jean-Sébastien MERMIN · © 2026, tous droits réservés · <span class="pageNumber"></span>/<span class="totalPages"></span></div>',
+      + L.foot + ' · <span class="pageNumber"></span>/<span class="totalPages"></span></div>',
   });
+  await page.context().close();
+  console.log('PDF ecrit :', OUT, '(' + Math.round(fs.statSync(OUT).size / 1024) + ' Ko)');
+}
+
+(async () => {
+  const srv = await serve();
+  const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  const browser = await chromium.launch();
+  for (const lang of Object.keys(LANGS)) await makePdf(browser, url, lang);
   await browser.close();
   srv.close();
-  console.log('PDF ecrit :', OUT, '(' + Math.round(fs.statSync(OUT).size / 1024) + ' Ko)');
 })();

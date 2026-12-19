@@ -34,6 +34,8 @@ PROFIL = {
 }
 
 # Palet (pion plat, facon jeu de dames) : rayon et epaisseur, memes unites.
+# Si on les change, recadrer les mini-icones : DOT_VIEWBOX.disc dans app.js et
+# le viewBox de l'icone « Palet » des reglages (index.html).
 PALET = {"rayon": 37, "epaisseur": 13}
 
 C, S = math.cos(math.radians(ELEVATION)), math.sin(math.radians(ELEVATION))
