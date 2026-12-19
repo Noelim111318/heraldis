@@ -6,13 +6,20 @@
  *
  *   -> { id, state, kind: 'estimate', cfg }   chances de victoire
  *   <- { id, light }                         probabilite que Clair gagne
+ *
+ *   -> { id, moves, kind: 'review' }          analyse d'une partie (puzzles.js)
+ *   <- { id, review }                        un resultat (ou null) par coup
  */
-/* global HeraldisAI */
-importScripts('./data.js', './game.js', './ai.js');
+/* global HeraldisAI, HeraldisPuzzles */
+importScripts('./data.js', './game.js', './ai.js', './puzzles.js');
 
 self.onmessage = function (e) {
   var req = e.data || {};
   try {
+    if (req.kind === 'review') {
+      self.postMessage({ id: req.id, review: HeraldisPuzzles.reviewGame(req.moves) });
+      return;
+    }
     if (req.kind === 'estimate') {
       self.postMessage({ id: req.id, light: HeraldisAI.estimate(req.state, req.cfg).light });
       return;

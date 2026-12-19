@@ -53,15 +53,19 @@ data collection.
   Strategist, the Grand Master), each with three levels.
 - Optional **play aids** (last move, Truce, capturable pieces, coordinates), **hints**
   on demand, **winning chances** estimate, undo, resume an interrupted game,
-  statistics.
+  statistics and progress (opponents beaten, next level suggested).
 - **Guided tutorial**: a short commented game on the real board, to learn the rules
   in two minutes.
-- **Puzzles**: twelve positions to win in 2 or 3 moves whatever the defence, checked
-  by the computer.
-- **Review a finished game**, move by move.
+- **Puzzles**: 36 positions to win in 2 or 3 moves whatever the defence, checked
+  by the computer, plus a daily puzzle.
+- **Review a finished game**, move by move or played back automatically, with an
+  **analysis** of mistakes and missed wins (exact calculation, 2 moves ahead).
+- **Share a game** with a simple link: the recipient replays it in their browser,
+  with nothing to install.
 - **Built-in rules**, downloadable as PDF.
 - **English and French**: switch in one tap (FR / EN), rules and PDF included.
-- Adapts to phones (portrait or landscape), tablets and computers.
+- Adapts to phones (portrait or landscape), tablets and computers; also playable
+  with the keyboard and a screen reader.
 
 ## Contact
 

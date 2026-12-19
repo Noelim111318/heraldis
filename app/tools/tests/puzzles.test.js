@@ -38,3 +38,41 @@ test('defense automatique : la solution gagne contre elle', () => {
     assert.strictEqual(s.winner, att);
   });
 });
+
+// Analyse d'une partie (Revoir la partie) : chaque verdict est verifie par le
+// solveur, sur des parties au hasard reproductibles.
+test('analyse : erreurs et occasions manquees verifiees', () => {
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let seen = { blunder: 0, missed: 0 };
+  for (let g = 0; g < 30; g++) {
+    const s = G.newGame(), moves = [];
+    while (!s.winner && moves.length < 60) {
+      const ms = G.legalMoves(s), m = ms[Math.floor(rand() * ms.length)];
+      G.play(s, m); moves.push(m);
+    }
+    const review = P.reviewGame(moves);
+    const t = G.newGame();
+    review.forEach((a, i) => {
+      const m = moves[i];
+      if (a) {
+        seen[a.type]++;
+        assert.ok(G.isLegal(t, a.best) && a.best !== m);
+        if (a.type === 'missed') {
+          assert.ok(P.winningMoves(t, a.k).includes(a.best), 'le coup propose gagne');
+          assert.ok(!P.winningMoves(t, 2).includes(m), 'le coup joue ne gagnait pas');
+        } else {
+          assert.ok(!P.forces(t, 2), 'pas de victoire forcee manquee en meme temps');
+          let rec = G.play(t, m);
+          assert.ok(!t.winner && P.movesToWin(t, 2) === a.k, 'l\'adversaire gagne en k');
+          G.undo(t, m, rec);
+          rec = G.play(t, a.best);
+          assert.ok(t.winner || !P.forces(t, 2), 'le coup propose l\'evitait');
+          G.undo(t, a.best, rec);
+        }
+      }
+      G.play(t, m);
+    });
+  }
+  assert.ok(seen.blunder > 0 && seen.missed > 0, 'les deux cas se presentent');
+});

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.12.0';
+  var APP_VERSION = 'v1.13.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -92,6 +92,10 @@
     var a = aiById(ai);
     return aiName(ai) + (a.levels ? ' · ' + levelName(level) : '');
   }
+  // « Le Chevalier (facile) » : phrases du resultat.
+  function aiShort(ai, level) {
+    return aiName(ai) + (aiById(ai).levels ? ' (' + levelName(level).toLowerCase() + ')' : '');
+  }
   function aiCfg(ai, level) {
     var a = aiById(ai);
     return a.levels ? (a.levels[level] || a.levels.moyen) : null;
@@ -134,7 +138,7 @@
     var cells = [];
     G.CELLS.forEach(function (c) {
       var b = document.createElement(interactive ? 'button' : 'div');
-      if (interactive) { b.type = 'button'; b.setAttribute('role', 'gridcell'); }
+      if (interactive) { b.type = 'button'; b.tabIndex = c.i === focusCell ? 0 : -1; }
       b.className = 'cell ' + (c.house ? 'cell--house' : 'cell--alliance');
       b.dataset.i = c.i;
       var h1 = D.houses[c.syms[0]], h2 = D.houses[c.syms[c.syms.length - 1]];
@@ -162,6 +166,9 @@
     return cells;
   }
 
+  // Clavier : un seul arret de tabulation sur le plateau (la case « courante »),
+  // les fleches deplacent le focus de case en case, Entree / Espace jouent.
+  var focusCell = 12;
   var boardEl = $('#board');
   var cellEls = buildBoard(boardEl, true);
   buildBoard($('#rules-board'), false);
@@ -190,9 +197,11 @@
     if (pl.type === 'script') return { name: t('tutoOpponent'), sub: sideName(p) };   // tutoriel
     if (pl.type === 'ai') {
       var lv = aiById(pl.ai).levels ? levelName(pl.level || 'moyen') : '';
-      return { name: aiName(pl.ai), sub: game.mode === 'demo' ? sideName(p) + (lv ? ' · ' + lv : '') : lv };
+      var both = game.mode === 'demo' || game.mode === 'shared';
+      return { name: aiName(pl.ai), sub: both ? sideName(p) + (lv ? ' · ' + lv : '') : lv };
     }
     if (game.mode === 'duo') return { name: sideName(p), sub: t('playerN', p) };
+    if (game.mode === 'shared') return { name: sideName(p), sub: t('player') };    // partie recue par lien
     return { name: t('you'), sub: sideName(p) };
   }
 
@@ -237,7 +246,7 @@
   }
 
   function saveGame() {
-    if (game && (game.mode === 'tuto' || game.mode === 'puzzle')) return;   // tutoriel et defis : jamais enregistres
+    if (game && (game.mode === 'tuto' || game.mode === 'puzzle' || game.mode === 'shared')) return;   // tutoriel, defis, partie recue : jamais enregistres
     // Pas de partie en cours : la cle est videe, pas supprimee (diag.html
     // signale toute cle qui disparait comme une possible perte de donnees).
     if (!game || game.over) { E.store.save('game', null); return; }
@@ -381,9 +390,42 @@
     } else {
       E.sound.feedback(true); E.haptic('success');
     }
+    // premiere victoire contre cette IA a ce niveau : on le dit, et on propose la suite
+    var note = '';
+    if (game.mode === 'ai' && humanWon && !game.counted) {
+      var opp = game.players[3 - w];
+      if (!beaten(opp.ai, opp.level)) {
+        var nx = nextChallenge(opp.ai, opp.level);
+        note = t('firstWin', aiShort(opp.ai, opp.level)) + ' ' + (nx ? t('tryNext', aiShort(nx.ai, nx.level)) : t('beatAll'));
+      }
+    }
+    $('#result-note').textContent = note;
+    $('#result-note').hidden = !note;
     if (!game.counted) { recordStats(w); game.counted = true; }
     renderActions();
   }
+
+  function moveFocus(i) {
+    cellEls[focusCell].tabIndex = -1;
+    focusCell = i;
+    cellEls[i].tabIndex = 0;
+    cellEls[i].focus();
+  }
+  boardEl.addEventListener('keydown', function (e) {
+    if (!game || game.replay != null) return;              // Revoir : les fleches changent de coup
+    var d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -G.SIZE, ArrowDown: G.SIZE }[e.key];
+    if (!d && e.key !== 'Home' && e.key !== 'End') return;
+    var i = focusCell, col = i % G.SIZE;
+    if (e.key === 'Home') i = 0;
+    else if (e.key === 'End') i = G.N - 1;
+    else if ((d === -1 && col > 0) || (d === 1 && col < G.SIZE - 1) || (Math.abs(d) === G.SIZE && i + d >= 0 && i + d < G.N)) i += d;
+    e.preventDefault();
+    moveFocus(i);
+  });
+  boardEl.addEventListener('focusin', function (e) {
+    var cell = e.target.closest('.cell');
+    if (cell && Number(cell.dataset.i) !== focusCell) moveFocus(Number(cell.dataset.i));
+  });
 
   /* --------------------------------------------------------- Clic humain */
   boardEl.addEventListener('click', function (e) {
@@ -515,8 +557,13 @@
       pid('reserve', p).parentNode.classList.toggle('is-empty', r === 0);
       pid('player', p).classList.toggle('is-turn', !game.over && s.toMove === p);
       if (!game.over) pid('player', p).classList.remove('is-winner');
-      var spans = pid('houses', p).children;
-      for (var k = 0; k < spans.length; k++) spans[k].classList.toggle('on', !!(s.hmask[p] & (1 << k)));
+      var spans = pid('houses', p).children, owned = [];
+      for (var k = 0; k < spans.length; k++) {
+        spans[k].classList.toggle('on', !!(s.hmask[p] & (1 << k)));
+        if (s.hmask[p] & (1 << k)) owned.push(houseName(k));
+      }
+      // lecteur d'ecran : les emblemes sont decoratifs, la liste est dans l'etiquette
+      pid('houses', p).setAttribute('aria-label', t('housesOwnedList', owned));
     });
 
     if (!game.over) $('#result').hidden = true;
@@ -553,7 +600,7 @@
   }
 
   function renderActions() {
-    var demo = game.mode === 'demo', tuto = game.mode === 'tuto' || game.mode === 'puzzle';
+    var demo = game.mode === 'demo' || game.mode === 'shared', tuto = game.mode === 'tuto' || game.mode === 'puzzle';
     var undoable = !demo && !tuto && !game.over && lastUndoIndex() >= 0;
     $('#undo-btn').hidden = demo || tuto;
     $('#undo-btn').disabled = !undoable;
@@ -707,51 +754,183 @@
   });
 
   /* ------------------------------------------------- Revoir une partie */
-  // Partie terminee : on rejoue l'historique coup par coup (position avant
-  // chaque coup, conservee dans game.history), sans toucher a la partie.
+  // Partie terminee (ou recue par lien) : on rejoue l'historique coup par coup
+  // (position avant chaque coup, conservee dans game.history), sans toucher a
+  // la partie. Lecture automatique possible. L'analyse (puzzles.js, dans le
+  // Worker) signale les erreurs et occasions manquees, exactes a 2 coups.
+  var RP_PLAY_MS = 1100;
   var Replay = {
-    open: function () {
+    timer: null,
+    open: function (from) {
       if (!game || !game.over || !game.history.length) return;
-      game.replay = game.history.length;           // on part de la fin
+      game.replay = from == null ? game.history.length : from;    // par defaut : depuis la fin
       $('#result').hidden = true;
       $('#replay').hidden = false;
+      Replay.analyze();
       Replay.show();
     },
-    go: function (r) {
+    go: function (r, keepPlaying) {
       if (!game || game.replay == null) return;
+      if (!keepPlaying) Replay.stop();
       game.replay = Math.max(0, Math.min(game.history.length, r));
       Replay.show();
     },
+    // Analyse de toute la partie, une fois (resultat garde avec la partie).
+    analyze: function () {
+      if (game.review) return;
+      var g = game;
+      ReviewRunner.review(g.history.map(function (h) { return h.move; }), function (res) {
+        g.review = res.review || [];
+        if (game === g && g.replay != null) Replay.show();
+      });
+    },
     show: function () {
       var r = game.replay, n = game.history.length;
+      var a = game.review && r > 0 ? game.review[r - 1] : null;
+      hintCell = a ? a.best : -1;             // le meilleur coup, encadre de blanc
       render();
+      var who = r > 0 ? G.fromJSON(game.history[r - 1].state).toMove : 0;
       setStatus(r === 0 ? t('rpStart', n) : t('rpMove', r, n, moveText(G.fromJSON(game.history[r - 1].state), game.history[r - 1].move)));
+      var note = '';
+      if (a) note = t(a.type === 'missed' ? 'rvMissed' : 'rvBlunder', sideName(who), sideName(3 - who), a.k, cellAt(a.best));
+      else if (r === n) note = endText();
+      $('#rp-note').textContent = note;
+      $('#rp-note').hidden = !note;
+      Replay.keys();
       $('#rp-first').disabled = $('#rp-prev').disabled = r === 0;
       $('#rp-next').disabled = $('#rp-last').disabled = r === n;
+      var playing = !!Replay.timer;
+      $('#rp-play').innerHTML = icon(playing ? 'pause' : 'play');
+      $('#rp-play').setAttribute('aria-label', t(playing ? 'pause' : 'rpPlay'));
     },
+    // Moments cles : un bouton par erreur ou occasion manquee.
+    keys: function () {
+      var box = $('#rp-keys'), rv = game.review;
+      box.textContent = '';
+      var lab = document.createElement('span');
+      lab.className = 'rp-keys-label';
+      box.appendChild(lab);
+      if (!rv) { lab.textContent = t('rvRunning'); return; }
+      var marks = [];
+      rv.forEach(function (a, i) { if (a) marks.push(i + 1); });
+      if (!marks.length) { lab.textContent = t('rvNone'); return; }
+      lab.textContent = t('rvKeys');
+      marks.forEach(function (m) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rp-key rp-key--' + rv[m - 1].type;
+        b.textContent = m;
+        b.setAttribute('aria-label', t('rvKeyAria', m, t(rv[m - 1].type === 'missed' ? 'rvMissedShort' : 'rvBlunderShort')));
+        if (m === game.replay) b.setAttribute('aria-current', 'true');
+        b.addEventListener('click', function () { Replay.go(m); });
+        box.appendChild(b);
+      });
+      // historique des coups : erreurs marquees
+      var lis = $('#log-list').children;
+      for (var i = 0; i < lis.length; i++) {
+        lis[i].classList.toggle('is-blunder', !!(rv[i] && rv[i].type === 'blunder'));
+        lis[i].classList.toggle('is-missed', !!(rv[i] && rv[i].type === 'missed'));
+      }
+    },
+    play: function () {
+      if (Replay.timer) { Replay.stop(); Replay.show(); return; }
+      if (game.replay >= game.history.length) game.replay = 0;
+      Replay.timer = setInterval(function () {
+        if (!game || game.replay == null || game.replay >= game.history.length) { Replay.stop(); if (game && game.replay != null) Replay.show(); return; }
+        Replay.go(game.replay + 1, true);
+      }, RP_PLAY_MS);
+      Replay.show();
+    },
+    stop: function () { clearInterval(Replay.timer); Replay.timer = null; },
     close: function () {
       if (!game || game.replay == null) return;
+      Replay.stop();
       game.replay = null;
+      hintCell = -1;
       shownPieces.fill(-1);
       $('#replay').hidden = true;
+      if (game.mode === 'shared') { goHome(); return; }     // partie recue : pas de carte de resultat
       $('#result').hidden = false;
       render();
       setStatus(t(game.state.winner && game.state.winner !== G.DRAW ? 'statusOver' : 'statusDraw'));
     },
   };
-  $('#review-btn').addEventListener('click', Replay.open);
+  // Resultat d'une partie terminee, en une phrase (fin du replay).
+  function endText() {
+    var w = game.state.winner;
+    if (!w) return '';
+    return w === G.DRAW ? t('drawFull') : t('rvEnd', sideName(w));
+  }
+  $('#review-btn').addEventListener('click', function () { Replay.open(); });
   $('#rp-first').addEventListener('click', function () { Replay.go(0); });
   $('#rp-prev').addEventListener('click', function () { Replay.go(game.replay - 1); });
+  $('#rp-play').addEventListener('click', function () { Replay.play(); });
   $('#rp-next').addEventListener('click', function () { Replay.go(game.replay + 1); });
   $('#rp-last').addEventListener('click', function () { Replay.go(game.history.length); });
   $('#rp-close').addEventListener('click', Replay.close);
   document.addEventListener('keydown', function (e) {
     if (!game || game.replay == null || E.screens.current() !== 'screen-play') return;
+    if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
     var k = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (k) { Replay.go(game.replay + k); e.preventDefault(); }
     else if (e.key === 'Home') { Replay.go(0); e.preventDefault(); }
     else if (e.key === 'End') { Replay.go(game.history.length); e.preventDefault(); }
+    else if (e.key === ' ') { Replay.play(); e.preventDefault(); }
     else if (e.key === 'Escape') Replay.close();
+  });
+
+  /* ------------------------------------------------- Partager une partie */
+  // Lien vers une partie terminee : ?g=<coups>&p=<joueurs>. Un coup = une
+  // lettre (a..y : cases 0..24, z : passe) ; joueurs : « h » (humain) ou
+  // l'IA et son niveau (« mcts.facile »), Clair puis Fonce, separes par « ~ ».
+  // Le destinataire voit la partie dans « Revoir la partie », avec l'analyse.
+  var MOVE_CHARS = 'abcdefghijklmnopqrstuvwxyz';
+  function playerCode(pl) { return pl.type === 'ai' ? pl.ai + (aiById(pl.ai).levels ? '.' + (pl.level || 'moyen') : '') : 'h'; }
+  function shareUrl() {
+    var moves = game.history.map(function (h) { return MOVE_CHARS.charAt(h.move); }).join('');
+    return location.origin + location.pathname + '?g=' + moves + '&p=' + playerCode(game.players[1]) + '~' + playerCode(game.players[2]);
+  }
+  // Partie decrite par l'adresse, ou null (lien abime : on l'ignore).
+  function sharedFromUrl() {
+    var q = location.search;
+    var g = (q.match(/[?&]g=([a-z]{1,400})(?:&|$)/) || [])[1];
+    if (!g) return null;
+    var codes = ((q.match(/[?&]p=([a-z.~-]{1,60})(?:&|$)/) || [])[1] || 'h~h').split('~');
+    var players = {};
+    [1, 2].forEach(function (p) {
+      var c = (codes[p - 1] || 'h').split('.'), a = c[0] !== 'h' && D.ais.filter(function (x) { return x.id === c[0]; })[0];
+      players[p] = a ? { type: 'ai', ai: a.id, level: a.levels && a.levels[c[1]] ? c[1] : 'moyen' } : { type: 'human' };
+    });
+    var s = G.newGame(), history = [];
+    for (var i = 0; i < g.length && !s.winner; i++) {
+      var m = MOVE_CHARS.indexOf(g.charAt(i));
+      if (!G.isLegal(s, m)) return null;
+      history.push({ state: G.toJSON(s), move: m, text: '' });
+      G.play(s, m);
+    }
+    return { mode: 'shared', players: players, state: s, history: history, over: true, paused: false, counted: true };
+  }
+  function openShared(g) {
+    stopTurn();
+    game = g;
+    shownPieces.fill(-1);
+    setTutoUi(false);
+    rebuildLog();
+    showAiInfo(null);
+    Odds.cancel();
+    $('#odds').hidden = true;
+    showPlay();
+  }
+  $('#share-btn').addEventListener('click', function () {
+    if (!game || !game.over) return;
+    var url = shareUrl();
+    var copied = function () { setStatus(t('shareCopied')); E.announce(t('shareCopied')); };
+    var manual = function () { window.prompt(t('shareCopy'), url); };
+    if (navigator.share) {
+      navigator.share({ title: 'Heraldis', text: t('shareText'), url: url }).catch(function () { /* annule */ });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(copied, manual);
+    } else manual();
   });
 
   $('#quit-btn').addEventListener('click', goHome);
@@ -776,6 +955,7 @@
       if (!game) { E.screens.show('screen-home'); return; }
       if (game.mode === 'tuto') Tuto.show();
       else if (game.mode === 'puzzle') Puzzle.show();
+      else if (game.mode === 'shared') { if (game.replay == null) { Replay.open(0); Replay.play(); } else Replay.show(); }
       else if (game.over) render(); else startTurn();
       return;
     }
@@ -783,9 +963,11 @@
     clearTimeout(turnTimer);
     clearTimeout(Tuto.timer);
     clearTimeout(Puzzle.timer);
+    Replay.stop();
     AIRunner.cancel();
     Odds.cancel();
     if (id === 'screen-home') refreshHome();
+    if (id === 'screen-puzzles') renderPuzzleList();      // reussites a jour (retour depuis un defi)
   });
   E.on('screen:back', function () { E.screens.show('screen-home'); });
 
@@ -825,7 +1007,9 @@
       setTimeout(function () {
         if (pending !== p) return;
         var AI = window.HeraldisAI, m = p.msg;
-        var res = m.kind === 'estimate' ? { light: AI.estimate(m.state, m.cfg).light } : AI.choose(m.state, m.ai, m.cfg);
+        var res = m.kind === 'estimate' ? { light: AI.estimate(m.state, m.cfg).light }
+          : m.kind === 'review' ? { review: window.HeraldisPuzzles.reviewGame(m.moves) }
+          : AI.choose(m.state, m.ai, m.cfg);
         if (pending !== p) return;
         pending = null;
         p.cb(res);
@@ -851,11 +1035,13 @@
     return {
       think: function (state, ai, cfg, cb) { run({ state: G.toJSON(state), ai: ai, cfg: cfg }, cb); },
       estimate: function (state, cfg, cb) { run({ state: G.toJSON(state), kind: 'estimate', cfg: cfg }, cb); },
+      review: function (moves, cb) { run({ moves: moves, kind: 'review' }, cb); },
       cancel: cancel,
     };
   }
   var AIRunner = makeRunner();
   var OddsRunner = makeRunner();
+  var ReviewRunner = makeRunner();     // analyse d'une partie (Revoir)
 
   /* ------------------------------------------------- Chances de victoire */
   // Barre bicolore sous les joueurs : probabilite de victoire de chacun
@@ -1027,31 +1213,64 @@
   // sont retenus (store 'puzzles') ; rien d'autre n'est enregistre.
   var PZ = window.HeraldisPuzzles;
   var PZ_REPLY_DELAY = 650;
-  function solvedPuzzles() { return E.store.load('puzzles', {}).solved || []; }
+  // Defis reussis : leurs `id` (store 'puzzles', champ done). Les versions
+  // 1.12 retenaient des rangs (champ solved) : rang n = id n + 1.
+  function solvedIds() {
+    var st = E.store.load('puzzles', {}), ids = (st.done || []).slice();
+    (st.solved || []).forEach(function (n) { if (ids.indexOf(n + 1) === -1) ids.push(n + 1); });
+    return ids;
+  }
+  function isSolved(n) { return solvedIds().indexOf(PZ.list[n].id) !== -1; }
   function markSolved(n) {
-    var st = E.store.load('puzzles', {});
-    st.solved = solvedPuzzles();
-    if (st.solved.indexOf(n) === -1) st.solved.push(n);
-    E.store.save('puzzles', st);
+    var ids = solvedIds();
+    if (ids.indexOf(PZ.list[n].id) === -1) ids.push(PZ.list[n].id);
+    E.store.save('puzzles', { done: ids });
+  }
+  // Defi du jour : change a minuit (heure locale), parcourt toute la liste.
+  function dailyPuzzle() {
+    var d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    return (day * 17) % PZ.list.length;
+  }
+  function puzzleButton(n, label) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'puzzle-item' + (isSolved(n) ? ' is-solved' : '');
+    var a = document.createElement('span');
+    a.textContent = label;
+    b.appendChild(a);
+    if (isSolved(n)) {
+      var c = document.createElement('span');
+      c.className = 'puzzle-done';
+      c.textContent = '✓ ' + t('pzSolvedMark');
+      b.appendChild(c);
+    }
+    b.addEventListener('click', function () { Puzzle.start(n); });
+    return b;
   }
   function renderPuzzleList() {
-    var box = $('#puzzle-list'), done = solvedPuzzles();
+    var box = $('#puzzle-list');
     box.textContent = '';
-    PZ.list.forEach(function (p, n) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'puzzle-item' + (done.indexOf(n) !== -1 ? ' is-solved' : '');
-      var a = document.createElement('span');
-      a.textContent = t('pzItem', n + 1, p.k);
-      b.appendChild(a);
-      if (done.indexOf(n) !== -1) {
-        var c = document.createElement('span');
-        c.className = 'puzzle-done';
-        c.textContent = '✓ ' + t('pzSolvedMark');
-        b.appendChild(c);
-      }
-      b.addEventListener('click', function () { Puzzle.start(n); });
-      box.appendChild(b);
+    var day = puzzleButton(dailyPuzzle(), t('pzDaily', dailyPuzzle() + 1, PZ.list[dailyPuzzle()].k));
+    day.classList.add('puzzle-item--daily');
+    box.appendChild(day);
+    // une section par difficulte (gagner en 2, en 3...), avec la progression
+    var ks = [];
+    PZ.list.forEach(function (p) { if (ks.indexOf(p.k) === -1) ks.push(p.k); });
+    ks.forEach(function (k) {
+      var idx = [];
+      PZ.list.forEach(function (p, n) { if (p.k === k) idx.push(n); });
+      var h = document.createElement('h3');
+      h.className = 'puzzle-head';
+      h.textContent = t('pzSection', k);
+      var done = document.createElement('span');
+      done.className = 'puzzle-count';
+      done.textContent = idx.filter(isSolved).length + ' / ' + idx.length;
+      h.appendChild(done);
+      box.appendChild(h);
+      var grid = document.createElement('div');
+      grid.className = 'puzzle-grid';
+      idx.forEach(function (n) { grid.appendChild(puzzleButton(n, t('pzItem', n + 1))); });
+      box.appendChild(grid);
     });
   }
   function nudge(text) { $('#tuto-nudge').textContent = text; $('#tuto-nudge').hidden = false; }
@@ -1139,11 +1358,14 @@
       render();
       spotlight(true);
     },
+    // Retour a la liste : le defi a ete ouvert depuis elle (entree d'historique
+    // poussee), on y revient donc par l'historique. Sinon « Retour » depuis la
+    // liste ramenait... a la liste.
     list: function () {
       stopTurn();
       clearTimeout(Puzzle.timer);
-      renderPuzzleList();
-      E.screens.show('screen-puzzles');
+      if (E.screens.current() === 'screen-play') E.screens.back();
+      else { renderPuzzleList(); E.screens.show('screen-puzzles'); }
     },
   };
   $('#pz-hint').addEventListener('click', Puzzle.hint);
@@ -1153,6 +1375,44 @@
   });
   $('#puzzles-btn').addEventListener('click', function () { renderPuzzleList(); E.screens.show('screen-puzzles', { push: true }); });
   $('#puzzles-back-btn').addEventListener('click', goHome);
+
+  /* ---------------------------------------------------------- Progression */
+  // Adversaires battus (au moins une victoire, d'apres les statistiques).
+  function statKey(ai, level) { return 'ai:' + ai + (aiById(ai).levels ? ':' + level : ''); }
+  function beaten(ai, level) { var r = E.store.load('stats', {})[statKey(ai, level)]; return !!(r && r.w > 0); }
+  // Prochain defi : niveau suivant de la meme IA, sinon IA suivante (premier niveau non battu).
+  function nextChallenge(ai, level) {
+    var seq = [];
+    D.ais.forEach(function (a) { (a.levels ? D.levels.map(function (l) { return l.id; }) : [null]).forEach(function (l) { seq.push({ ai: a.id, level: l }); }); });
+    var at = 0;
+    seq.forEach(function (x, i) { if (x.ai === ai && (x.level === level || !x.level)) at = i; });
+    for (var i = at + 1; i < seq.length; i++) if (!beaten(seq[i].ai, seq[i].level) && !(seq[i].ai === ai && seq[i].level === level)) return seq[i];
+    return null;
+  }
+  // Accueil : badge « ✓ 2/3 » (niveaux battus) sur chaque adversaire, ✓ dans le choix du niveau.
+  function renderProgress() {
+    document.querySelectorAll('#ai-list .ai-opt').forEach(function (lab) {
+      var a = aiById(lab.querySelector('input').value), box = lab.querySelector('.ai-beaten');
+      var lv = a.levels ? D.levels.map(function (l) { return l.id; }) : [null];
+      var won = lv.filter(function (l) { return beaten(a.id, l); });
+      box.hidden = !won.length;
+      if (!won.length) return;
+      box.textContent = '✓' + (a.levels ? ' ' + won.length + '/' + lv.length : '');
+      box.setAttribute('aria-label', a.levels ? t('beatenLevels', won.map(levelName)) : t('beatenOnce'));
+      box.title = box.getAttribute('aria-label');
+    });
+    document.querySelectorAll('#level-seg input').forEach(function (inp) {
+      var mark = inp.nextElementSibling.querySelector('.lv-beaten');
+      var on = beaten(prefs.ai, inp.value);
+      if (on && !mark) {
+        mark = document.createElement('span');
+        mark.className = 'lv-beaten';
+        mark.textContent = ' ✓';
+        mark.setAttribute('aria-label', t('beatenShort'));
+        inp.nextElementSibling.appendChild(mark);
+      } else if (!on && mark) mark.remove();
+    });
+  }
 
   /* --------------------------------------------------------- Statistiques */
   function recordStats(w) {
@@ -1243,6 +1503,7 @@
       var force = document.createElement('small'); force.textContent = '★★★★★'.slice(0, a.stars || 1); nm.appendChild(force);
       var ds = document.createElement('span'); ds.className = 'ai-desc'; ds.textContent = aiText(a.id, 'desc');
       var tc = document.createElement('span'); tc.className = 'ai-tech'; tc.textContent = aiText(a.id, 'tech'); ds.appendChild(tc);
+      var bt = document.createElement('span'); bt.className = 'ai-beaten'; bt.setAttribute('role', 'img'); bt.hidden = true; nm.appendChild(bt);
       span.appendChild(nm); span.appendChild(ds);
       lab.appendChild(inp); lab.appendChild(span);
       list.appendChild(lab);
@@ -1332,6 +1593,7 @@
     $('#opt-demo').hidden = prefs.mode !== 'demo';
     $('#opt-duo').hidden = prefs.mode !== 'duo';
     $('#level-field').hidden = !aiById(prefs.ai).levels;
+    renderProgress();
     var saved = E.store.load('game', null);
     // premiere visite (ni partie en cours, ni partie terminee) : proposer le tutoriel
     $('#welcome').hidden = !!prefs.tutoSeen || !!saved || Object.keys(E.store.load('stats', {})).length > 0;
@@ -1405,4 +1667,12 @@
   });
 
   E.screens.show('screen-home');
+  // Partie recue par lien (?g=...) : ouverte dans « Revoir la partie ». L'adresse
+  // est nettoyee (un rechargement ramene a l'accueil, pas a la partie).
+  var shared = sharedFromUrl();
+  if (shared) {
+    try { history.replaceState(history.state, '', location.pathname + location.search.replace(/[?&](g|p)=[^&]*/g, '').replace(/^&/, '?')); } catch (e) { /* ignore */ }
+    openShared(shared);
+  }
+  document.documentElement.classList.remove('booting');     // pret : on affiche (voir index.html)
 })();

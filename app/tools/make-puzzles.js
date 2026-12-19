@@ -6,6 +6,10 @@
  * victoire en exactement N coups (pas moins), avec UN SEUL premier coup
  * gagnant. Quelques-uns commencent par une capture (le coeur du jeu).
  *
+ * Les defis deja publies sont gardes tels quels (avec leur numero `id`, sous
+ * lequel l'app retient les defis reussis) ; les nouveaux s'y ajoutent. La
+ * liste est ecrite du plus facile au plus difficile (k croissant).
+ *
  *   node tools/make-puzzles.js          (reecrit la liste dans puzzles.js)
  */
 'use strict';
@@ -15,9 +19,9 @@ const G = require('../game.js');
 const AI = require('../ai.js');
 const P = require('../puzzles.js');
 
-const WANT = { 2: 8, 3: 4 };          // nombre de defis par difficulte
-const WANT_CAPTURES = 4;              // dont au moins ceci commencent par une capture
-const MAX_GAMES = 4000;
+const WANT = { 2: 24, 3: 12 };        // nombre de defis par difficulte (anciens compris)
+const WANT_CAPTURES = 10;             // dont au moins ceci commencent par une capture
+const MAX_GAMES = 20000;
 
 // Tirage reproductible (mulberry32) : la liste ne change pas d'un lancement a l'autre.
 let seed = 20261219;
@@ -32,10 +36,22 @@ AI.setRandom(rand);
 const found = { 2: [], 3: [] };
 const seen = new Set();
 let captures = 0;
+const keyOf = (s) => Array.prototype.join.call(s.board, '') + s.toMove + s.truce;
+// defis deja publies : gardes, avec leur id (sans id : numero d'origine = rang + 1)
+let nextId = 1;
+P.list.forEach((d, n) => {
+  const id = d.id || n + 1;
+  const s = P.position(d);
+  seen.add(keyOf(s));
+  const capture = s.board[d.first] !== 0;
+  found[d.k].push({ id, moves: d.moves.slice(), k: d.k, first: d.first, capture });
+  if (capture) captures++;
+  nextId = Math.max(nextId, id + 1);
+});
 const full = () => found[2].length >= WANT[2] && found[3].length >= WANT[3] && captures >= WANT_CAPTURES;
 
 function consider(s, moves) {
-  const key = Array.prototype.join.call(s.board, '') + s.toMove + s.truce;
+  const key = keyOf(s);
   if (seen.has(key)) return;
   seen.add(key);
   if (P.forces(s, 1)) return;                                    // trop facile
@@ -52,7 +68,7 @@ function consider(s, moves) {
   const slotsLeft = WANT[k] - found[k].length;
   if (slotsLeft <= 0) return;
   if (!isCapture && captures < WANT_CAPTURES && slotsLeft <= WANT_CAPTURES - captures) return;
-  found[k].push({ moves: moves.slice(), k, first, capture: isCapture });
+  found[k].push({ id: nextId++, moves: moves.slice(), k, first, capture: isCapture });
   if (isCapture) captures++;
   console.log(`  defi gagnant en ${k} (${found[2].length}+${found[3].length}) ${isCapture ? 'capture ' : ''}apres ${moves.length} coups`);
 }
@@ -77,10 +93,10 @@ const list = found[2].concat(found[3]).map((d) => {
   const s = P.position(d);
   const wins = P.winningMoves(s, d.k);
   if (wins.length !== 1 || wins[0] !== d.first || P.forces(s, d.k - 1)) throw new Error('defi invalide : ' + JSON.stringify(d));
-  return { moves: d.moves, k: d.k, first: d.first };
+  return { id: d.id, moves: d.moves, k: d.k, first: d.first };
 });
 const file = path.join(__dirname, '..', 'puzzles.js');
 const src = fs.readFileSync(file, 'utf8');
-const body = '  var LIST = [\n' + list.map((d) => '    { k: ' + d.k + ', first: ' + d.first + ', moves: [' + d.moves.join(', ') + '] },').join('\n') + '\n  ];\n';
+const body = '  var LIST = [\n' + list.map((d) => '    { id: ' + d.id + ', k: ' + d.k + ', first: ' + d.first + ', moves: [' + d.moves.join(', ') + '] },').join('\n') + '\n  ];\n';
 fs.writeFileSync(file, src.replace(/( {2}\/\/ >>> LISTE[^\n]*\n)[\s\S]*?( {2}\/\/ <<< LISTE)/, '$1' + body + '$2'));
 console.log('puzzles.js : ' + list.length + ' defis');

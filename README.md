@@ -59,16 +59,21 @@ sans publicité ni collecte de données.
   Stratège, le Grand Maître), chacun en trois niveaux.
 - **Aides de jeu** facultatives (dernier coup, Trêve, pions capturables,
   coordonnées), **conseil** à la demande, **estimation des chances** de victoire,
-  annulation, reprise d'une partie interrompue, statistiques.
+  annulation, reprise d'une partie interrompue, statistiques et progression (adversaires
+  battus, niveau suivant proposé).
 - **Tutoriel guidé** : une courte partie commentée sur le vrai plateau, pour apprendre
   les règles en deux minutes.
-- **Défis** : douze positions à gagner en 2 ou 3 coups quelle que soit la défense,
-  vérifiées par l'ordinateur.
-- **Revoir une partie** terminée, coup par coup.
+- **Défis** : 36 positions à gagner en 2 ou 3 coups quelle que soit la défense,
+  vérifiées par l'ordinateur, et un défi du jour.
+- **Revoir une partie** terminée, coup par coup ou en lecture automatique, avec
+  l'**analyse** des erreurs et des victoires manquées (calcul exact à 2 coups d'avance).
+- **Partager une partie** par un simple lien : le destinataire la revoit dans son
+  navigateur, sans rien installer.
 - **Règles intégrées** et téléchargeables en PDF.
 - **Français et anglais** : on passe de l'un à l'autre d'un geste (FR / EN), règles et
   PDF compris.
-- S'adapte au téléphone (portrait ou paysage), à la tablette et à l'ordinateur.
+- S'adapte au téléphone (portrait ou paysage), à la tablette et à l'ordinateur ;
+  se joue aussi au clavier et avec un lecteur d'écran.
 
 ## Contact
 

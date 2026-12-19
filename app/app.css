@@ -134,7 +134,7 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
   padding: 9px 12px; border-radius: 12px; cursor: pointer;
   background: var(--bg); border: 2px solid var(--card-border);
 }
-.ai-opt .ai-tech { display: block; margin-top: 2px; font-size: 0.68rem; color: var(--ink-dim); opacity: 0.8; font-style: italic; }
+.ai-opt .ai-tech { display: block; margin-top: 2px; font-size: 0.68rem; color: var(--ink-dim); font-style: italic; }
 .ai-opt .ai-name { font-weight: 900; }
 .ai-opt .ai-name small { font-weight: 700; color: var(--gold); font-size: 0.72rem; margin-left: 6px; letter-spacing: 1px; }
 .ai-opt .ai-desc { font-size: 0.78rem; color: var(--ink-dim); line-height: 1.3; }
@@ -549,3 +549,50 @@ body.play-active .lang-switch { display: none; }           /* on change de langu
 .puzzle-item.is-solved { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 .puzzle-done { color: var(--gold); font-size: 0.82rem; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .puzzle-item:hover { border-color: var(--gold); } }
+
+/* ------------------------------------------------ Clavier (plateau) */
+.cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 3; }
+
+/* ------------------------------------------------ Resultat : progression, liens */
+.result .result-note { color: var(--gold); font-weight: 800; margin-top: 8px; }
+.result-links { display: flex; gap: 6px 18px; justify-content: center; flex-wrap: wrap; }
+
+/* ------------------------------------------------ Revoir : analyse, lecture */
+.rp-note {
+  margin-bottom: 8px; padding: 8px 12px; border-radius: 12px; font-size: 0.88rem; line-height: 1.4;
+  background: var(--card); border: 2px solid var(--card-border); color: var(--ink);
+}
+.rp-keys {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  margin-bottom: 8px; font-size: 0.82rem; color: var(--ink-dim); font-weight: 700;
+}
+.rp-key {
+  min-width: 2.2em; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 800; color: var(--ink); background: var(--bg); border: 2px solid var(--red);
+}
+.rp-key--missed { border-style: dashed; border-color: var(--gold); }
+.rp-key[aria-current="true"] { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+.rp-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.log li.is-blunder::after { content: ' ?'; color: var(--red); font-weight: 900; }
+.log li.is-missed::after { content: ' ?!'; color: var(--gold); font-weight: 900; }
+
+/* ------------------------------------------------ Defis : sections, defi du jour */
+.puzzle-head {
+  display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px;
+  font-size: 0.95rem; color: var(--gold);
+}
+.puzzle-count { font-size: 0.8rem; color: var(--ink-dim); font-weight: 700; }
+.puzzle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.puzzle-grid .puzzle-item { padding: 10px 12px; }
+.puzzle-item--daily { border-color: var(--gold); }
+
+/* ------------------------------------------------ Progression contre l'IA */
+.ai-opt .ai-name .ai-beaten {
+  display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; vertical-align: 1px;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0; color: var(--gold); border: 1.5px solid var(--gold);
+}
+.ai-opt .ai-name .ai-beaten[hidden] { display: none; }
+.lv-beaten { color: var(--gold); font-weight: 900; }
+
+/* Demarrage : rien d'affiche tant que l'app n'a pas pose la langue et l'accueil (voir index.html). */
+html.booting .container { visibility: hidden; }
