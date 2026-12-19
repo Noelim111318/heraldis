@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.10.0';
+  var APP_VERSION = 'v1.11.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -56,6 +56,10 @@
   /* ------------------------------------------------------------- Langue */
   // Francais ou anglais (textes dans i18n.js). Sans choix enregistre : la
   // langue du navigateur (francais si elle l'est, anglais sinon).
+  // ?lang=en dans l'adresse (lien partage, QR code de la fiche anglaise) :
+  // impose la langue et la retient.
+  var urlLang = (location.search.match(/[?&]lang=(fr|en)\b/) || [])[1];
+  if (urlLang && urlLang !== prefs.lang) { prefs.lang = urlLang; savePrefs(); }
   var lang = I18N.langs.indexOf(prefs.lang) !== -1 ? prefs.lang
     : (/^fr\b/i.test(navigator.language || '') ? 'fr' : 'en');
   // t('cle', args...) : texte de la langue courante (repli sur le francais).
@@ -446,7 +450,11 @@
       // pion : recree seulement s'il change (pour l'animation de pose)
       if (shownPieces[i] !== v) {
         var old = el.querySelector('.piece');
-        if (old) old.remove();
+        if (old) {
+          // capture : le pion pris rejoint la reserve de son proprietaire
+          if (v && shownPieces[i] > 0 && shownPieces[i] !== v) flyToReserve(old, shownPieces[i]);
+          else old.remove();
+        }
         if (v) {
           var pc = document.createElement('span');
           pc.className = 'piece piece--' + v;
@@ -507,6 +515,29 @@
       it.hidden = !it.dataset.pref.split(' ').every(function (k) { return prefs[k]; });
     });
     renderActions();
+  }
+
+  // Capture : le pion pris glisse jusqu'a la reserve de son proprietaire
+  // (« rien ne se perd »), puis le compteur palpite. Transform et opacite
+  // seulement (GPU). Rien si l'utilisateur limite les animations.
+  var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var FLY_MS = 600;
+  function flyToReserve(pc, owner) {
+    var target = pid('reserve', owner);
+    var a = pc.getBoundingClientRect(), b = target.getBoundingClientRect();
+    if (!pc.animate || (reducedMotion && reducedMotion.matches) || !b.width) { pc.remove(); return; }
+    pc.style.cssText = 'position:fixed;margin:0;z-index:50;pointer-events:none;animation:none;transform:none;' +
+      'left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px';
+    document.body.appendChild(pc);
+    var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    pc.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: 'translate(' + dx * 0.15 + 'px, ' + (dy * 0.15 - 18) + 'px) scale(0.9)', opacity: 1, offset: 0.25 },
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.3)', opacity: 0.35 },
+    ], { duration: FLY_MS, easing: 'ease-in' }).onfinish = function () {
+      pc.remove();
+      target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+    };
   }
 
   function renderActions() {
@@ -802,6 +833,7 @@
   var Tuto = {
     step: 0, busy: false, timer: null,
     start: function () {
+      if (!prefs.tutoSeen) { prefs.tutoSeen = true; savePrefs(); }
       stopTurn();
       clearTimeout(Tuto.timer);
       game = {
@@ -871,6 +903,11 @@
   $('#tuto-next').addEventListener('click', Tuto.next);
   $('#tuto-play').addEventListener('click', function () { setTutoUi(false); newGame(); });
   $('#tuto-btn').addEventListener('click', Tuto.start);
+  $('#welcome-go').addEventListener('click', Tuto.start);
+  $('#welcome-close').addEventListener('click', function () {
+    prefs.tutoSeen = true; savePrefs();
+    $('#welcome').hidden = true;
+  });
 
   /* --------------------------------------------------------- Statistiques */
   function recordStats(w) {
@@ -1051,6 +1088,8 @@
     $('#opt-duo').hidden = prefs.mode !== 'duo';
     $('#level-field').hidden = !aiById(prefs.ai).levels;
     var saved = E.store.load('game', null);
+    // premiere visite (ni partie en cours, ni partie terminee) : proposer le tutoriel
+    $('#welcome').hidden = !!prefs.tutoSeen || !!saved || Object.keys(E.store.load('stats', {})).length > 0;
     var btn = $('#resume-btn');
     btn.hidden = !saved;
     if (saved) {

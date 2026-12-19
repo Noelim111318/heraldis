@@ -1,5 +1,7 @@
 # ⚜ Heraldis
 
+*[English version](README.en.md)*
+
 **Forgez vos alliances, alignez quatre blasons.**
 
 Un jeu de société abstrait pour **2 joueurs**, de **Jean-Sébastien MERMIN**.

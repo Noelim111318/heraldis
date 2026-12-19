@@ -205,3 +205,52 @@ test('tutoriel : se deroule jusqu\'a la victoire, sans rien enregistrer', { skip
   assert.match(await p.textContent('#status'), /Premier Serment/);
   assert.deepStrictEqual(errors, []);
 });
+
+test('conseil : projecteur bref, bord blanc jusqu\'au coup, efface par un autre coup ou par Annuler', { skip: SKIP, timeout: 90000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo' });
+  await p.click('#start-btn');
+  await p.click('#board .cell[data-i="11"]', { force: true });
+  await p.click('#hint-btn');
+  await p.waitForSelector('#board .cell.is-hint', { timeout: 20000 });
+  assert.ok(await p.$eval('#board', (b) => b.classList.contains('is-spot')), 'projecteur allume');
+  assert.match(await p.textContent('#status'), /^Conseil : /);
+  await p.waitForTimeout(1500);
+  assert.ok(!(await p.$eval('#board', (b) => b.classList.contains('is-spot'))), 'projecteur eteint');
+  assert.strictEqual(await p.$$eval('#board .cell.is-hint', (l) => l.length), 1, 'le bord blanc reste');
+  // jouer ailleurs efface le conseil
+  const other = await p.$eval('#board', (b) => [...b.querySelectorAll('.cell.is-playable:not(.is-hint)')][0].dataset.i);
+  await p.click(`#board .cell[data-i="${other}"]`, { force: true });
+  assert.strictEqual(await p.$$eval('#board .cell.is-hint', (l) => l.length), 0);
+  // annuler aussi
+  await p.click('#hint-btn');
+  await p.waitForSelector('#board .cell.is-hint', { timeout: 20000 });
+  await p.click('#undo-btn');
+  assert.strictEqual(await p.$$eval('#board .cell.is-hint', (l) => l.length), 0);
+  assert.deepStrictEqual(errors, []);
+});
+
+test('premiere visite : le tutoriel est propose une fois ; ?lang=en impose l\'anglais', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({});
+  assert.ok(await p.isVisible('#welcome'), 'bandeau a la premiere visite');
+  await p.click('#welcome-close');
+  await p.reload();
+  assert.ok(await p.isHidden('#welcome'), 'plus de bandeau ensuite');
+  await p.goto(url + '?lang=en');
+  assert.strictEqual(await p.evaluate(() => document.documentElement.lang), 'en');
+  await p.goto(url);
+  assert.strictEqual(await p.evaluate(() => document.documentElement.lang), 'en', 'choix retenu');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('capture : le pion pris rejoint la reserve de son proprietaire', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo' });
+  await p.click('#start-btn');
+  for (const i of [12, 13, 14, 7, 2, 8]) await p.click(`#board .cell[data-i="${i}"]`, { force: true });
+  await p.waitForTimeout(400);
+  await p.click('#board .cell[data-i="13"]', { force: true });     // Clair capture Sanglier + Ours
+  assert.ok(await p.evaluate(() => !!document.querySelector('body > .piece')), 'pion en vol');
+  await p.waitForTimeout(900);
+  assert.ok(await p.evaluate(() => !document.querySelector('body > .piece')), 'pion arrive et retire');
+  assert.strictEqual(await p.textContent('#reserve-2'), '11');
+  assert.deepStrictEqual(errors, []);
+});

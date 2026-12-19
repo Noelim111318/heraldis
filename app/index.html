@@ -6,7 +6,18 @@
   <title>Heraldis</title>
   <meta name="description" content="Heraldis — jeu d&#39;alignement héraldique à 2 joueurs, contre un ami ou l&#39;ordinateur.">
   <meta name="author" content="Jean-Sébastien MERMIN">
-  <meta name="app-version" content="v1.10.0">
+  <!-- Apercu du lien (e-mail, messageries, reseaux) : image generee par tools/make-og-image.js -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Heraldis">
+  <meta property="og:title" content="Heraldis — jeu de stratégie pour 2 joueurs">
+  <meta property="og:description" content="Forgez vos alliances, alignez quatre blasons. Jouez en ligne contre l'ordinateur ou à deux, avec un tutoriel guidé. In French and English.">
+  <meta property="og:url" content="https://noelim111318.github.io/heraldis/">
+  <meta property="og:image" content="https://noelim111318.github.io/heraldis/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Le plateau de Heraldis : 25 cases colorées et des palets en bois">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="app-version" content="v1.11.0">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0D19">
   <meta name="mobile-web-app-capable" content="yes">
@@ -195,7 +206,7 @@
   </div>
 
   <div class="header">
-    <div class="version-badge" id="app-version">v1.10.0</div>
+    <div class="version-badge" id="app-version">v1.11.0</div>
     <div class="lang-switch" role="group" aria-label="Langue" data-i18n-attr="aria-label:langGroup">
       <button type="button" data-set-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" data-set-lang="en" lang="en" aria-label="English">EN</button>
     </div>
@@ -205,6 +216,13 @@
 
   <!-- ===================================================== ACCUEIL -->
   <div class="screen active" id="screen-home">
+    <!-- Premiere visite : proposition du tutoriel (masquee ensuite) -->
+    <div class="welcome" id="welcome" hidden>
+      <svg class="ico welcome-ico" aria-hidden="true"><use href="#i-learn"/></svg>
+      <p class="welcome-text" data-i18n="welcome">Nouveau ? Apprenez à jouer en 2 minutes.</p>
+      <button class="btn btn--primary welcome-go" id="welcome-go" type="button" data-i18n="welcomeGo">Tutoriel</button>
+      <button class="welcome-close" id="welcome-close" type="button" aria-label="Fermer" data-i18n-attr="aria-label:close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
     <button class="btn btn--resume" id="resume-btn" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="resumeDefault">Reprendre la partie en cours</span></button>
 
     <section class="panel" aria-labelledby="new-title">

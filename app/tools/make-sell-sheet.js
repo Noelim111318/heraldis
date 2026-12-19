@@ -2,7 +2,8 @@
 /* Genere la fiche de presentation (une page A4, pour les editeurs) :
  * docs/fiche-heraldis.pdf (francais) et docs/heraldis-sell-sheet.pdf (anglais).
  * Le plateau est celui de l'app (capture d'une position de partie), les
- * polices aussi. Le QR code (docs/fiche/qr-app.svg) ouvre l'app en ligne.
+ * polices aussi. Le QR code (docs/fiche/qr-app.svg, qr-app-en.svg) ouvre
+ * l'app en ligne, dans la langue de la fiche.
  *
  *   node tools/make-sell-sheet.js
  *
@@ -22,8 +23,7 @@ try { ({ chromium } = require('playwright')); } catch (e) {
 
 const ROOT = path.resolve(__dirname, '..');
 const DOCS = path.resolve(ROOT, '..', 'docs');
-const QR = fs.readFileSync(path.join(DOCS, 'fiche', 'qr-app.svg'), 'utf8').replace(/<\?xml[^>]*>/, '');
-const URL_APP = 'noelim111318.github.io/heraldis';
+const qr = (file) => fs.readFileSync(path.join(DOCS, 'fiche', file), 'utf8').replace(/<\?xml[^>]*>/, '');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 
@@ -34,6 +34,8 @@ const HOUSES = [['#5E7398', 'loup'], ['#C9962E', 'aigle'], ['#86573A', 'ours'], 
 const TEXT = {
   fr: {
     out: 'fiche-heraldis.pdf',
+    qr: 'qr-app.svg',
+    url: 'noelim111318.github.io/heraldis',
     tagline: 'Forgez vos alliances, alignez quatre blasons.',
     badges: ['2 joueurs', '8 ans et +', '15 à 20 min', 'Jeu abstrait'],
     pitchTitle: 'Le jeu en bref',
@@ -69,6 +71,8 @@ const TEXT = {
   },
   en: {
     out: 'heraldis-sell-sheet.pdf',
+    qr: 'qr-app-en.svg',
+    url: 'noelim111318.github.io/heraldis/?lang=en',
     tagline: 'Forge your alliances, line up four crests.',
     badges: ['2 players', 'Ages 8+', '15–20 min', 'Abstract game'],
     pitchTitle: 'The game in brief',
@@ -186,8 +190,8 @@ function sheet(T, boardPng, crests) {
     <div class="block"><h2>${T.statusTitle}</h2><p>${T.status}</p></div>
   </div>
   <div class="app">
-    <div><h2>${T.appTitle}</h2><p>${T.app}</p><p class="url">${URL_APP}</p></div>
-    ${QR}
+    <div><h2>${T.appTitle}</h2><p>${T.app}</p><p class="url">${T.url}</p></div>
+    ${qr(T.qr)}
   </div>
 </section>
 <footer class="foot">
