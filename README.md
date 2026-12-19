@@ -10,6 +10,9 @@ Un jeu de société abstrait pour **2 joueurs**, de **Jean-Sébastien MERMIN**.
 [Rules in English (PDF)](https://noelim111318.github.io/heraldis/heraldis-rules.pdf) ·
 [Règles (texte)](REGLES.md)
 
+**Fiche de présentation** : [français (PDF)](docs/fiche-heraldis.pdf) ·
+[English sell sheet (PDF)](docs/heraldis-sell-sheet.pdf)
+
 <p align="center">
   <img src="docs/captures/accueil.jpg" width="260" alt="Écran d'accueil : choix du mode et de l'adversaire">
   <img src="docs/captures/partie.jpg" width="260" alt="Partie en cours sur le plateau de 25 blasons">

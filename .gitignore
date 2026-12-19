@@ -11,3 +11,6 @@ node_modules/
 # Jetons d acces (ne jamais publier)
 token
 *.token
+
+# Apercus de la fiche (regeneres par app/tools/make-sell-sheet.js)
+docs/fiche/*.png

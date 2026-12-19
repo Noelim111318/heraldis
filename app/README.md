@@ -41,6 +41,7 @@ python3 -m http.server 8000
 | `python3 tools/make-pawns.py` | apres modification du profil des pions (`PROFIL`, angle de vue, contours) : reecrit le sprite dans `index.html` |
 | `python3 tools/make-icons.py` | apres modification des pions ou des emblemes (icones + favicon ; necessite Pillow). Les pions viennent de `tools/pawn-*.png`, rendus depuis le sprite |
 | `node tools/make-rules-pdf.js` | apres modification du texte des regles (necessite Playwright) |
+| `node tools/make-sell-sheet.js` | apres modification de la fiche de presentation (`../docs/fiche-heraldis.pdf`, `../docs/heraldis-sell-sheet.pdf` ; necessite Playwright). Hors de l'app : pas de changement de version |
 
 Apres l'un d'eux : `./tools/bump-version.sh vX.Y.Z` (ces fichiers sont dans le cache hors-ligne).
 
