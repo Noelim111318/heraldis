@@ -33,9 +33,14 @@
     piecesPerPlayer: 13,
     alignToWin: 4,
 
-    // IA proposees, de la plus faible a la plus forte (`stars`, mesure en
-    // tournoi a temps egal), presentees comme des personnages ; `tech` = la
-    // methode, affichee en petit. `levels` : reglages par niveau, lus par ai.js.
+    // IA proposees, de la plus faible a la plus forte (`stars`), presentees
+    // comme des personnages ; `tech` = la methode, affichee en petit. `levels` :
+    // reglages par niveau, lus par ai.js.
+    // Calibrage (v1.14.0, tournois entre IA) : la force monte toujours, du
+    // Novice au Grand Maitre difficile, sans chevauchement d'un adversaire au
+    // suivant. Les niveaux sont des budgets de CALCUL (simulations, profondeur,
+    // noeuds), pas de temps : meme force sur tous les appareils. `time` n'est
+    // qu'un plafond de securite pour les appareils tres lents.
     ais: [
       {
         id: 'random', name: 'Le Novice', tech: 'coups au hasard', stars: 1,
@@ -46,36 +51,38 @@
         id: 'greedy', name: 'L\'Écuyer', tech: 'glouton, un coup d\'avance', stars: 2,
         desc: 'Cherche le meilleur coup immédiat et pare les menaces évidentes, sans voir plus loin.',
         levels: {
-          facile:    { noise: 12 },
-          moyen:     { noise: 4 },
+          facile:    { noise: 16 },
+          moyen:     { noise: 8 },
           difficile: { noise: 0 },
         },
       },
       {
         id: 'mcts', name: 'Le Chevalier', tech: 'Monte-Carlo (MCTS)', stars: 3,
-        desc: 'Imagine des centaines de fins de partie et choisit le coup qui gagne le plus souvent.',
+        desc: 'Imagine des milliers de fins de partie et choisit le coup qui gagne le plus souvent.',
         levels: {
-          facile:    { time: 250 },
-          moyen:     { time: 1200 },
-          difficile: { time: 3000 },
+          // `mix` : part de coups « sensés » dans ses parties imaginees (au hasard sinon)
+          facile:    { iterations: 20000, mix: 0.3, time: 4000 },
+          moyen:     { iterations: 20000, mix: 0.4, time: 4000 },
+          difficile: { iterations: 20000, mix: 0.5, time: 4000 },
         },
       },
       {
         id: 'mcts-heavy', name: 'Le Stratège', tech: 'Monte-Carlo guidé', stars: 4,
         desc: 'Comme le Chevalier, mais ses parties imaginées sont jouées avec bon sens : il laisse peu passer.',
         levels: {
-          facile:    { time: 250 },
-          moyen:     { time: 1200 },
-          difficile: { time: 3000 },
+          // `guard` : verification tactique (minimax court) avant de choisir
+          facile:    { iterations: 6000, time: 4000 },
+          moyen:     { iterations: 8000, time: 4000 },
+          difficile: { iterations: 80000, guard: 2, time: 6000 },
         },
       },
       {
         id: 'minimax', name: 'Le Grand Maître', tech: 'Minimax α-β', stars: 5,
         desc: 'Calcule plusieurs coups à l\'avance en supposant que vous jouez au mieux. Redoutable.',
         levels: {
-          facile:    { depth: 2,  time: 400 },
-          moyen:     { depth: 4,  time: 1200 },
-          difficile: { depth: 30, time: 3000 },
+          facile:    { depth: 6,  time: 4000 },
+          moyen:     { depth: 8,  time: 5000 },
+          difficile: { depth: 30, nodes: 3000000, time: 8000 },
         },
       },
     ],

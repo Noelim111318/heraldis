@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.13.0';
+  var APP_VERSION = 'v1.14.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -171,6 +171,9 @@
   var focusCell = 12;
   var boardEl = $('#board');
   var cellEls = buildBoard(boardEl, true);
+  boardEl.addEventListener('animationend', function (e) {
+    if (e.animationName === 'shake') e.target.classList.remove('shake');
+  });
   buildBoard($('#rules-board'), false);
 
   // Houses possedees : 5 symboles par joueur.
@@ -447,6 +450,9 @@
     refuse(cell);
   });
 
+  // Coup refuse : la case tremble une fois. La classe est retiree a la fin de
+  // l'animation : restee en place, elle rejouait le tremblement a chaque
+  // reaffichage du plateau (nouvelle partie, retour sur l'ecran de jeu).
   function refuse(cell) {
     cell.classList.remove('shake');
     void cell.offsetWidth;

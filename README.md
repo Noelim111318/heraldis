@@ -56,7 +56,8 @@ sans publicité ni collecte de données.
 - **Contre l'ordinateur**, à **deux** sur le même appareil, ou **ordinateur contre
   ordinateur** pour observer des parties.
 - **Cinq adversaires** de force croissante (le Novice, l'Écuyer, le Chevalier, le
-  Stratège, le Grand Maître), chacun en trois niveaux.
+  Stratège, le Grand Maître), chacun en trois niveaux, calibrés par tournois entre
+  IA : la force monte toujours d'un niveau au suivant, sur tous les appareils.
 - **Aides de jeu** facultatives (dernier coup, Trêve, pions capturables,
   coordonnées), **conseil** à la demande, **estimation des chances** de victoire,
   annulation, reprise d'une partie interrompue, statistiques et progression (adversaires

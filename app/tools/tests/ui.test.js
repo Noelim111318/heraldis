@@ -425,3 +425,12 @@ test('progression : premiere victoire annoncee, adversaires battus a l\'accueil'
   assert.match(await p.textContent('#level-seg'), /Facile ✓/);
   assert.deepStrictEqual(errors, []);
 });
+
+test('coup refuse : la case tremble une fois, pas a chaque nouvelle partie', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo', tutoSeen: true });
+  await p.click('#start-btn');
+  await p.click('#board .cell[data-i="0"]', { force: true });          // Maison au 1er coup : refuse
+  assert.strictEqual(await p.$$eval('#board .cell.shake', (l) => l.length), 1);
+  await p.waitForFunction(() => !document.querySelector('#board .cell.shake'), null, { timeout: 3000 });
+  assert.deepStrictEqual(errors, []);
+});

@@ -168,7 +168,7 @@
   var history = [null, new Float64Array(N + 1), new Float64Array(N + 1)];
 
   var ABORT = { abort: true };
-  var hA = 0, hB = 0, nodes = 0, deadline = 0;
+  var hA = 0, hB = 0, nodes = 0, deadline = 0, nodeLimit = Infinity;
 
   function hashOf(s) {
     var a = 0, b = 0;
@@ -240,7 +240,7 @@
   }
 
   function negamax(s, depth, alpha, beta, ply) {
-    if ((++nodes & 1023) === 0 && now() > deadline) throw ABORT;
+    if ((++nodes & 1023) === 0 && (nodes > nodeLimit || now() > deadline)) throw ABORT;
     if (s.winner) return s.winner === DRAW ? 0 : -(WIN - ply);   // le coup precedent a gagne
     if (depth <= 0 || ply >= MAX_PLY) return evaluate(s);
 
@@ -301,6 +301,9 @@
     var maxDepth = Math.min((cfg && cfg.depth) || 4, MAX_PLY - 2);
     var budget = (cfg && cfg.time) || 1000;
     deadline = t0 + budget;
+    // budget de calcul (noeuds) : meme force sur tous les appareils ; le temps
+    // ne sert plus que de plafond de securite (appareil tres lent)
+    nodeLimit = (cfg && cfg.nodes) || Infinity;
     nodes = 0;
     ttFlag.fill(0);
     killers.fill(-1);
@@ -348,7 +351,7 @@
       }
       bestMove = iterBest; bestScore = iterScore; reached = depth;
       if (Math.abs(bestScore) > MATE_BOUND) break;     // issue forcee trouvee
-      if (now() > deadline) break;
+      if (nodes > nodeLimit || now() > deadline) break;
     }
 
     return {
@@ -418,6 +421,34 @@
     return s.winner || DRAW;
   }
 
+  // Simulations « mixtes » : chaque coup est guide avec la probabilite `mix`,
+  // au hasard sinon (reglage de force du Chevalier, entre pur et guide).
+  var mixP = 0;
+  function rolloutMix(s) {
+    for (var t = 0; !s.winner && t < ROLLOUT_CAP; t++) {
+      if (rand() < mixP) G.play(s, heavyMove(s));
+      else { var n = G.genMoves(s, rollBuf); G.play(s, rollBuf[Math.floor(rand() * n)]); }
+    }
+    return s.winner || DRAW;
+  }
+
+  // Garde tactique (`guard` = profondeur) : avant le MCTS, un minimax court
+  // joue une victoire forcee s'il en voit une, et ecarte les coups qui
+  // laissent a l'adversaire une victoire forcee.
+  function guardMoves(state, depth, moves) {
+    var mm = chooseMinimax(state, { depth: depth, time: 2000 });
+    if (mm.info.mate && mm.info.score > 0) return { win: mm.move };
+    if (depth < 2) return { safe: moves };
+    var safe = moves.filter(function (m) {
+      var c = G.clone(state), rec = G.play(c, m);
+      void rec;
+      if (c.winner) return true;
+      var r = chooseMinimax(c, { depth: depth - 1, time: 500 });
+      return !(r.info.mate && r.info.score > 0);
+    });
+    return { safe: safe.length ? safe : moves };
+  }
+
   function newNode(move, parent, s) {
     return {
       move: move, parent: parent, children: [],
@@ -435,9 +466,17 @@
     var rootMoves = G.legalMoves(rootState);
     if (rootMoves.length === 1) return { move: rootMoves[0], info: { iterations: 0, forced: true, ms: 0 } };
 
+    var guard = cfg && cfg.guard;
+    if (guard) {
+      var gd = guardMoves(rootState, guard, rootMoves);
+      if (gd.win != null) return { move: gd.win, info: { iterations: 0, forced: true, ms: Math.round(now() - t0) } };
+      if (gd.safe.length === 1) return { move: gd.safe[0], info: { iterations: 0, forced: true, ms: Math.round(now() - t0) } };
+    }
     var root = newNode(-1, null, rootState);
+    if (guard) root.untried = shuffle(gd.safe.slice());
     var s = G.clone(rootState);
-    var rollout = heavy ? rolloutHeavy : rolloutPure;
+    mixP = (cfg && cfg.mix) || 0;
+    var rollout = heavy ? rolloutHeavy : mixP ? rolloutMix : rolloutPure;
     var iter = 0, end = t0 + budget;
 
     while (iter < maxIter && ((iter & 63) !== 0 || now() < end)) {

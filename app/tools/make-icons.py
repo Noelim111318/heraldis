@@ -2,8 +2,10 @@
 """Genere les icones PWA de Heraldis : un coin de plateau en bois (2 x 2 cases,
 deux Alliances bicolores et deux Maisons bordees d'or) avec un pion clair
 (erable) et un pion fonce (noyer) debout, sur le fond nuit de l'app. Les
-pions viennent de tools/pawn-*.png, rendus depuis le sprite SVG du jeu. Les emblemes
-des Maisons viennent de crests/*.png (sous les pions, comme en jeu).
+pions viennent de tools/pawn-*.png, rendus depuis le sprite SVG du jeu. Pas
+d'emblemes des Maisons (v1.14.0) : illisibles aux petites tailles, provisoires,
+et masques par defaut sur le plateau ; le code reste (CELLS, 4e champ) pour
+les remettre.
 
 Sorties (a la racine du projet) :
     icons/icon-192.png
@@ -51,8 +53,8 @@ CRESTS = os.path.join(ROOT, "crests")        # silhouettes (crests/<nom>.png)
 
 # 2 x 2 cases : (couleur 1, couleur 2 ou None = Maison, pion 0/1/2, emblemes)
 CELLS = [
-    (LOUP, AIGLE, 1, ("loup", "aigle")), (CERF, None, 0, ("cerf",)),
-    (OURS, SANGLIER, 0, ("ours", "sanglier")), (SANGLIER, None, 2, ("sanglier",)),
+    (LOUP, AIGLE, 1, ()), (CERF, None, 0, ()),
+    (OURS, SANGLIER, 0, ()), (SANGLIER, None, 2, ()),
 ]
 
 
