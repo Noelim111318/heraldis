@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.14.0';
+  var APP_VERSION = 'v1.15.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -177,12 +177,15 @@
   buildBoard($('#rules-board'), false);
 
   // Houses possedees : 5 symboles par joueur.
+  // Pastille a la couleur de chaque Maison : pleine si possedee, en creux sinon.
   [1, 2].forEach(function (p) {
     var box = pid('houses', p);
     D.houses.forEach(function (h, k) {
-      var s = crest(k);
-      s.style.setProperty('--hc', h.color);
-      box.appendChild(s);
+      var chip = document.createElement('span');
+      chip.className = 'hchip';
+      chip.style.setProperty('--hc', h.color);
+      chip.appendChild(crest(k));
+      box.appendChild(chip);
     });
   });
 
@@ -608,9 +611,13 @@
   function renderActions() {
     var demo = game.mode === 'demo' || game.mode === 'shared', tuto = game.mode === 'tuto' || game.mode === 'puzzle';
     var undoable = !demo && !tuto && !game.over && lastUndoIndex() >= 0;
-    $('#undo-btn').hidden = demo || tuto;
+    // partie finie : la carte de resultat (ou Revoir) a ses propres boutons
+    var over = game.over && !tuto;
+    $('#undo-btn').hidden = demo || tuto || over;
     $('#undo-btn').disabled = !undoable;
-    $('#hint-btn').hidden = demo || tuto;
+    $('#hint-btn').hidden = demo || tuto || over;
+    $('#quit-btn').hidden = over;
+    $('#actions').hidden = over;
     $('#hint-btn').disabled = !isHumanTurn();
     $('#pause-btn').hidden = !demo || game.over;
     $('#pause-btn').innerHTML = game.paused ? icon('play') + '<span></span>' : icon('pause') + '<span></span>';
@@ -1544,6 +1551,14 @@
 
   function buildHome() {
     fillHomeLists();
+    // Rangee decorative des cinq Maisons, sous le titre de l'accueil.
+    D.houses.forEach(function (h, k) {
+      var chip = document.createElement('span');
+      chip.className = 'house-chip';
+      chip.style.setProperty('--hc', h.color);
+      chip.appendChild(crest(k));
+      $('#home-band').appendChild(chip);
+    });
     [1, 2].forEach(function (p) {
       var sel = pid('demo-ai', p);
       sel.addEventListener('change', function () { prefs['demo' + p] = sel.value; savePrefs(); });
@@ -1553,9 +1568,10 @@
     setRadio('side', prefs.side);
     setRadio('pieces', prefs.pieces);
     applyPieceStyle();
-    // un seul ecouteur (delegation) : les listes sont reconstruites au changement de langue
+    // un seul ecouteur (delegation) : les listes sont reconstruites au changement de langue.
+    // Accueil, choix de l'adversaire et reglages : on ecoute tout le conteneur.
     var RADIOS = ['mode', 'ai', 'level', 'side', 'pieces'];
-    $('#screen-home').addEventListener('change', function (e) {
+    $('#main').addEventListener('change', function (e) {
       var inp = e.target;
       if (!inp.checked || RADIOS.indexOf(inp.name) === -1) return;
       prefs[inp.name] = inp.value; savePrefs(); refreshHome();
@@ -1600,6 +1616,18 @@
     $('#opt-duo').hidden = prefs.mode !== 'duo';
     $('#level-field').hidden = !aiById(prefs.ai).levels;
     renderProgress();
+    // Ligne de l'adversaire : nom, force, niveau et methode ; la toucher ouvre la liste.
+    var a = aiById(prefs.ai);
+    $('#opp-name').textContent = aiName(a.id);
+    $('#opp-stars').textContent = '★★★★★'.slice(0, a.stars || 1);
+    $('#opp-sub').textContent = (a.levels ? t('oppLevel', levelName(prefs.level)) + ' · ' : '') + aiText(a.id, 'tech');
+    var badge = document.querySelector('#ai-list input[value="' + a.id + '"]');
+    badge = badge && badge.parentNode.querySelector('.ai-beaten');
+    $('#opp-beaten').hidden = !badge || badge.hidden;
+    if (badge && !badge.hidden) {
+      $('#opp-beaten').textContent = badge.textContent;
+      $('#opp-beaten').setAttribute('aria-label', badge.getAttribute('aria-label'));
+    }
     var saved = E.store.load('game', null);
     // premiere visite (ni partie en cours, ni partie terminee) : proposer le tutoriel
     $('#welcome').hidden = !!prefs.tutoSeen || !!saved || Object.keys(E.store.load('stats', {})).length > 0;
@@ -1652,6 +1680,13 @@
   buildHome();
   applyLang();
 
+  // Ecran large et couche : l'historique des coups est ouvert d'office dans la
+  // colonne de droite (place disponible) ; replie ailleurs, ou il pousserait tout.
+  var wideMq = window.matchMedia('(orientation: landscape) and (min-width: 760px) and (min-height: 521px)');
+  var syncLog = function () { $('#screen-play .log').open = wideMq.matches; };
+  syncLog();
+  if (wideMq.addEventListener) wideMq.addEventListener('change', syncLog);
+
   $('#start-btn').addEventListener('click', function () {
     if (E.store.load('game', null) && !window.confirm(t('confirmNew'))) return;
     newGame();
@@ -1660,6 +1695,10 @@
   $('#rules-btn').addEventListener('click', function () { E.screens.show('screen-rules', { push: true }); });
   $('#stats-btn').addEventListener('click', function () { renderStats(); E.screens.show('screen-stats', { push: true }); });
   $('#rules-back-btn').addEventListener('click', goHome);
+  $('#opp-btn').addEventListener('click', function () { E.screens.show('screen-opponent', { push: true }); });
+  $('#opponent-ok').addEventListener('click', goHome);
+  $('#settings-btn').addEventListener('click', function () { E.screens.show('screen-settings', { push: true }); });
+  $('#settings-back-btn').addEventListener('click', goHome);
   $('#about-btn').addEventListener('click', function () {
     $('#about-version').textContent = APP_VERSION;
     E.screens.show('screen-about', { push: true });

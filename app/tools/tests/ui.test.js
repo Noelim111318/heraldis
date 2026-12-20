@@ -417,12 +417,15 @@ test('progression : premiere victoire annoncee, adversaires battus a l\'accueil'
   await p.click('#resume-btn');
   await p.click('#board .cell[data-i="11"]', { force: true });
   await p.waitForSelector('#result:not([hidden])');
+  // fin de partie : plus de boutons Annuler / Conseil / Abandonner
+  assert.strictEqual(await p.isVisible('#actions'), false);
   assert.match(await p.textContent('#result-note'), /Premier succès contre Le Chevalier \(facile\) ! Prochain défi : Le Chevalier \(moyen\)\./);
   await p.click('#home-btn');
   await p.waitForSelector('#screen-home.active');
   assert.strictEqual(await p.$$eval('.ai-beaten:not([hidden])', (l) => l.length), 1);
   assert.strictEqual(await p.textContent('.ai-beaten:not([hidden])'), '✓ 1/3');
   assert.match(await p.textContent('#level-seg'), /Facile ✓/);
+  assert.strictEqual(await p.textContent('#opp-beaten'), '✓ 1/3');     // repris sur la ligne de l'accueil
   assert.deepStrictEqual(errors, []);
 });
 
@@ -432,5 +435,32 @@ test('coup refuse : la case tremble une fois, pas a chaque nouvelle partie', { s
   await p.click('#board .cell[data-i="0"]', { force: true });          // Maison au 1er coup : refuse
   assert.strictEqual(await p.$$eval('#board .cell.shake', (l) => l.length), 1);
   await p.waitForFunction(() => !document.querySelector('#board .cell.shake'), null, { timeout: 3000 });
+  assert.deepStrictEqual(errors, []);
+});
+
+test('accueil : adversaire et reglages sur leurs propres ecrans, retour par Retour / Valider', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'ai', ai: 'mcts', level: 'facile', side: '1', tutoSeen: true });
+  assert.strictEqual(await p.$$eval('#home-band .house-chip', (l) => l.length), 5);
+  assert.match(await p.textContent('#opp-btn'), /Le Chevalier.*Niveau facile · Monte-Carlo/);
+  await p.click('#opp-btn');
+  await p.waitForSelector('#screen-opponent.active');
+  await p.click('#ai-list .ai-opt:has(input[value="minimax"])');
+  await p.click('#level-seg label:has(input[value="difficile"])');
+  await p.click('#opponent-ok');
+  await p.waitForSelector('#screen-home.active');
+  assert.match(await p.textContent('#opp-btn'), /Le Grand Maître.*Niveau difficile/);
+  assert.deepStrictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('heraldis:prefs'))).ai, 'minimax');
+  // reglages : roue dentee (accueil seulement), Retour par l'historique
+  await p.click('#settings-btn');
+  await p.waitForSelector('#screen-settings.active');
+  assert.strictEqual(await p.isVisible('#settings-btn'), false);
+  await p.click('#pieces-seg label:has(input[value="pawn"])');
+  await p.goBack();
+  await p.waitForSelector('#screen-home.active');
+  assert.strictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('heraldis:prefs'))).pieces, 'pawn');
+  // Commencer lance bien une partie contre l'adversaire choisi
+  await p.click('#start-btn');
+  await p.waitForSelector('#screen-play.active');
+  assert.match(await p.textContent('#name-2'), /Grand Maître/);
   assert.deepStrictEqual(errors, []);
 });
