@@ -163,8 +163,8 @@ a.btn { text-decoration: none; }                  /* lien presente comme un bout
   background: var(--card); border: 2px solid var(--card-border); border-radius: 14px;
   padding: 8px 10px; min-width: 0; transition: border-color .2s ease, box-shadow .2s ease;
 }
-.player.is-turn { border-color: var(--gold); box-shadow: 0 0 16px color-mix(in srgb, var(--gold) 35%, transparent); }
-.player.is-winner { border-color: var(--gold); box-shadow: 0 0 20px color-mix(in srgb, var(--gold) 50%, transparent); }
+.player.is-turn { border-color: var(--gold); }
+.player.is-winner { border-color: var(--gold); }
 .player-head { display: flex; align-items: center; gap: 6px; font-weight: 900; }
 .player-name {                    /* « Le Grand Maître » : deux lignes plutot que tronque */
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
@@ -375,7 +375,6 @@ body.show-coords .cell--alliance .sym--2 { bottom: 8%; }
 .result {
   width: 100%; text-align: center; padding: 14px;
   background: var(--card); border: 2px solid var(--gold); border-radius: 16px;
-  box-shadow: 0 0 24px color-mix(in srgb, var(--gold) 30%, transparent);
 }
 .result h2 { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .result h2 .ico { width: 1.1em; height: 1.1em; }
@@ -766,10 +765,8 @@ body:not(.home-active) .gear-btn { display: none; }
   position: relative; justify-content: center; padding: 0; height: 52px;
   font-size: 1.1rem; font-variant-numeric: tabular-nums; text-align: center;
 }
+/* reussi : couleur seule (le lecteur d'ecran dit « reussi ») */
 .puzzle-tile.is-solved { color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--bg)); }
-.puzzle-tile.is-solved::after {
-  content: '✓'; position: absolute; top: 2px; right: 6px; font-size: 0.72rem; color: var(--gold);
-}
 
 /* Tres petit ecran : « Fermer » de Revoir en icone seule (le texte reste lu) */
 @media (max-width: 359px) {
@@ -778,3 +775,7 @@ body:not(.home-active) .gear-btn { display: none; }
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
 }
+
+/* Boutons principaux (Commencer, Rejouer, Valider...) : sans halo flou ; seul
+   le titre garde sa lueur (cartes et panneau Victoire : bordure doree nette). */
+.btn--primary { box-shadow: none; }
