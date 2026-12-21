@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.18.1';
+  var APP_VERSION = 'v1.19.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -63,10 +63,13 @@
   var lang = I18N.langs.indexOf(prefs.lang) !== -1 ? prefs.lang
     : (/^fr\b/i.test(navigator.language || '') ? 'fr' : 'en');
   // t('cle', args...) : texte de la langue courante (repli sur le francais).
+  // En francais, espace insecable devant : ; ! ? % » et apres « (jamais de
+  // « ! » ou de « % » seul en debut de ligne).
   function t(key) {
     var v = I18N[lang][key];
     if (v === undefined) v = I18N.fr[key];
-    return typeof v === 'function' ? v.apply(null, Array.prototype.slice.call(arguments, 1)) : v;
+    if (typeof v === 'function') v = v.apply(null, Array.prototype.slice.call(arguments, 1));
+    return lang === 'fr' && typeof v === 'string' ? v.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : v;
   }
   function sideName(p) { return t(p === 1 ? 'light' : 'dark'); }
   function houseName(k) { return t('houses')[k]; }

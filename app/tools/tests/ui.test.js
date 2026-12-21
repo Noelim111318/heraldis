@@ -122,7 +122,7 @@ test('chances de victoire : jamais calculees pendant que l\'IA reflechit', { ski
   }
   // fin de partie : la barre donne le vainqueur a 100 %
   const t1 = await p.textContent('#odds-t1'), t2 = await p.textContent('#odds-t2');
-  assert.ok(['100 %', '0 %', '50 %'].includes(t1) && ['100 %', '0 %', '50 %'].includes(t2), t1 + ' / ' + t2);
+  assert.ok(['100\u00a0%', '0\u00a0%', '50\u00a0%'].includes(t1) && ['100\u00a0%', '0\u00a0%', '50\u00a0%'].includes(t2), t1 + ' / ' + t2);
   assert.deepStrictEqual(errors, []);
 });
 
@@ -213,7 +213,7 @@ test('conseil : projecteur bref, bord blanc jusqu\'au coup, efface par un autre 
   await p.click('#hint-btn');
   await p.waitForSelector('#board .cell.is-hint', { timeout: 20000 });
   assert.ok(await p.$eval('#board', (b) => b.classList.contains('is-spot')), 'projecteur allume');
-  assert.match(await p.textContent('#status'), /^Conseil : /);
+  assert.match(await p.textContent('#status'), /^Conseil\u00a0: /);
   await p.waitForTimeout(1500);
   assert.ok(!(await p.$eval('#board', (b) => b.classList.contains('is-spot'))), 'projecteur eteint');
   assert.strictEqual(await p.$$eval('#board .cell.is-hint', (l) => l.length), 1, 'le bord blanc reste');
@@ -307,7 +307,7 @@ test('revoir une partie : coup par coup, puis retour au resultat', { skip: SKIP,
   await p.click('#rp-first');
   assert.strictEqual(await p.$$eval('#board .piece', (l) => l.length), 0);
   await p.click('#rp-next');
-  assert.match(await p.textContent('#status'), /Coup 1 \/ 9 : Clair pose en C3/);
+  assert.match(await p.textContent('#status'), /Coup 1 \/ 9\u00a0: Clair pose en C3/);
   await p.keyboard.press('End');
   assert.match(await p.textContent('#status'), /Coup 9 \/ 9/);
   await p.click('#rp-close');
@@ -330,10 +330,10 @@ test('revoir : analyse (moments cles) et lecture automatique', { skip: SKIP, tim
   await p.waitForFunction(() => !/Analyse en cours/.test(document.querySelector('#rp-keys').textContent));
   assert.deepStrictEqual(await p.$$eval('#rp-keys .rp-key', (l) => l.map((b) => b.textContent)), ['4 ?', '5 ?!']);
   await p.click('#rp-keys .rp-key >> nth=0');
-  assert.match(await p.textContent('#rp-note'), /^Erreur : Clair peut maintenant gagner/);
+  assert.match(await p.textContent('#rp-note'), /^Erreur\u00a0: Clair peut maintenant gagner/);
   assert.strictEqual(await p.$$eval('#board .cell.is-hint', (l) => l.length), 1, 'meilleur coup encadre');
   await p.click('#rp-keys .rp-key >> nth=1');
-  assert.match(await p.textContent('#rp-note'), /^Occasion manquée : Clair pouvait/);
+  assert.match(await p.textContent('#rp-note'), /^Occasion manquée\u00a0: Clair pouvait/);
   assert.strictEqual(await p.$$eval('#log-list li.is-blunder', (l) => l.length), 1);
   await p.click('#rp-first');
   await p.click('#rp-play');
@@ -396,8 +396,8 @@ test('clavier : fleches pour choisir la case, Entree pour jouer ; Maisons annonc
   await p.keyboard.press('ArrowLeft');                        // bord : on reste
   assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.i), '0');
   await p.keyboard.press('Enter');                            // Maison (Foncé)
-  assert.match(await p.getAttribute('#houses-2', 'aria-label'), /^Maisons possédées : \w+/);
-  assert.strictEqual(await p.getAttribute('#houses-1', 'aria-label'), 'Maisons possédées : aucune');
+  assert.match(await p.getAttribute('#houses-2', 'aria-label'), /^Maisons possédées\u00a0: \w+/);
+  assert.strictEqual(await p.getAttribute('#houses-1', 'aria-label'), 'Maisons possédées\u00a0: aucune');
   assert.deepStrictEqual(errors, []);
 });
 
@@ -419,7 +419,7 @@ test('progression : premiere victoire annoncee, adversaires battus a l\'accueil'
   await p.waitForSelector('#result:not([hidden])');
   // fin de partie : plus de boutons Annuler / Conseil / Abandonner
   assert.strictEqual(await p.isVisible('#actions'), false);
-  assert.match(await p.textContent('#result-note'), /Premier succès contre Le Chevalier \(facile\) ! Prochain défi : Le Chevalier \(moyen\)\./);
+  assert.match(await p.textContent('#result-note'), /Premier succès contre Le Chevalier \(facile\)\u00a0! Prochain défi\u00a0: Le Chevalier \(moyen\)\./);
   await p.click('#home-btn');
   await p.waitForSelector('#screen-home.active');
   assert.strictEqual(await p.$$eval('.ai-beaten:not([hidden])', (l) => l.length), 1);
@@ -514,7 +514,7 @@ test('defi du jour : la serie continue d\'un jour a l\'autre', { skip: SKIP, tim
     localStorage.setItem('heraldis:puzzles', JSON.stringify({ done: [], daily: { last: y, streak: 2 } }));
   });
   await p.click('#puzzles-btn');
-  assert.strictEqual(await p.textContent('.puzzle-item--daily .puzzle-streak'), 'Série : 2 jours');
+  assert.strictEqual(await p.textContent('.puzzle-item--daily .puzzle-streak'), 'Série\u00a0: 2 jours');
   await p.click('.puzzle-item--daily');
   for (let k = 0; k < 4 && !(await p.isVisible('#pz-next')); k++) {
     await p.waitForFunction(() => !document.querySelector('#pz-hint').disabled && document.querySelector('#board .cell.is-playable'), null, { timeout: 15000 });
@@ -638,7 +638,7 @@ test('progression : une victoire avec Conseil ne valide pas le niveau (anciennes
   await p.waitForSelector('#board .cell.is-hint', { timeout: 20000 });
   await p.click('#board .cell[data-i="11"]', { force: true });
   await p.waitForSelector('#result:not([hidden])');
-  assert.match(await p.textContent('#result-note'), /Victoire avec Conseil : gagnez sans Conseil pour valider ce niveau\./);
+  assert.match(await p.textContent('#result-note'), /Victoire avec Conseil\u00a0: gagnez sans Conseil pour valider ce niveau\./);
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('heraldis:stats')));
   assert.deepStrictEqual(st['ai:mcts:facile'], { w: 1, l: 0, d: 0, v: 0 }, 'victoire comptee, niveau non valide');
   await p.click('#home-btn');

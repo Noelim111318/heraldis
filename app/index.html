@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Le plateau de Heraldis : 25 cases colorées et des palets en bois">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="app-version" content="v1.18.1">
+  <meta name="app-version" content="v1.19.0">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0D19">
   <meta name="mobile-web-app-capable" content="yes">
@@ -235,7 +235,7 @@
     <!-- Premiere visite : proposition du tutoriel (masquee ensuite) -->
     <div class="welcome" id="welcome" hidden>
       <svg class="ico welcome-ico" aria-hidden="true"><use href="#i-learn"/></svg>
-      <p class="welcome-text" data-i18n="welcome">Nouveau ? Apprenez à jouer en 2 minutes.</p>
+      <p class="welcome-text" data-i18n="welcome">Nouveau&nbsp;? Apprenez à jouer en 2 minutes.</p>
       <button class="btn btn--primary welcome-go" id="welcome-go" type="button" data-i18n="welcomeGo">Tutoriel</button>
       <button class="welcome-close" id="welcome-close" type="button" aria-label="Fermer" data-i18n-attr="aria-label:close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
@@ -255,7 +255,7 @@
 
       <div id="opt-ai">
         <button class="opp-row" id="opp-btn" type="button">
-          <span class="opp-main"><span class="visually-hidden"><span data-i18n="opponent">Adversaire</span> : </span><span class="opp-name" id="opp-name"></span><small class="opp-stars" id="opp-stars" aria-hidden="true"></small><span class="opp-beaten" id="opp-beaten" role="img" hidden></span><span class="opp-sub" id="opp-sub"></span></span>
+          <span class="opp-main"><span class="visually-hidden"><span data-i18n="opponent">Adversaire</span>&nbsp;: </span><span class="opp-name" id="opp-name"></span><small class="opp-stars" id="opp-stars" aria-hidden="true"></small><span class="opp-beaten" id="opp-beaten" role="img" hidden></span><span class="opp-sub" id="opp-sub"></span></span>
           <svg class="ico opp-chev" aria-hidden="true"><use href="#i-chev"/></svg>
         </button>
         <fieldset class="field">
@@ -271,12 +271,12 @@
       <div id="opt-demo" hidden>
         <button class="opp-row opp-row--side" id="opp-btn-1" type="button" data-side="1">
           <svg class="dot opp-dot" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-1"/></svg>
-          <span class="opp-main"><span class="visually-hidden"><span data-i18n="demoLight"></span> : </span><span class="opp-name"></span><small class="opp-stars" aria-hidden="true"></small><span class="opp-sub"></span></span>
+          <span class="opp-main"><span class="visually-hidden"><span data-i18n="demoLight"></span>&nbsp;: </span><span class="opp-name"></span><small class="opp-stars" aria-hidden="true"></small><span class="opp-sub"></span></span>
           <svg class="ico opp-chev" aria-hidden="true"><use href="#i-chev"/></svg>
         </button>
         <button class="opp-row opp-row--side" id="opp-btn-2" type="button" data-side="2">
           <svg class="dot opp-dot" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-2"/></svg>
-          <span class="opp-main"><span class="visually-hidden"><span data-i18n="demoDark"></span> : </span><span class="opp-name"></span><small class="opp-stars" aria-hidden="true"></small><span class="opp-sub"></span></span>
+          <span class="opp-main"><span class="visually-hidden"><span data-i18n="demoDark"></span>&nbsp;: </span><span class="opp-name"></span><small class="opp-stars" aria-hidden="true"></small><span class="opp-sub"></span></span>
           <svg class="ico opp-chev" aria-hidden="true"><use href="#i-chev"/></svg>
         </button>
         <!-- Anciennes listes deroulantes (remplacees par les lignes ci-dessus en
@@ -288,7 +288,7 @@
         </div>
       </div>
 
-      <p class="field-note" id="opt-duo" hidden data-i18n="duoNote">Deux joueurs sur le même appareil : passez-vous l'écran à chaque tour.</p>
+      <p class="field-note" id="opt-duo" hidden data-i18n="duoNote">Deux joueurs sur le même appareil&nbsp;: passez-vous l'écran à chaque tour.</p>
 
       <button class="btn btn--primary btn--wide" id="start-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg><span data-i18n="start">Commencer</span></button>
     </section>
@@ -302,7 +302,7 @@
 
     <div class="home-footer">
       <button class="diag-link" id="about-btn" type="button" data-i18n="about">À propos</button>
-      <span class="home-version" id="app-version">v1.18.1</span>
+      <span class="home-version" id="app-version">v1.19.0</span>
     </div>
   </div>
 
@@ -437,7 +437,7 @@
     </div>
 
     <div class="legend">
-      <span><i class="lg lg--house"></i> <span data-i18n="lgHouse">Maison (case unie) : immunisée</span></span>
+      <span><i class="lg lg--house"></i> <span data-i18n="lgHouse">Maison (case unie)&nbsp;: immunisée</span></span>
       <span data-pref="lastMove"><i class="lg lg--last"></i> <span data-i18n="lgLast">Dernier coup</span></span>
       <span data-pref="captures"><i class="lg lg--cap"></i> <span data-i18n="lgCap">Capturable</span></span>
       <span data-pref="lastMove captures"><i class="lg lg--both"></i> <span data-i18n="lgBoth">Dernier coup capturable</span></span>
@@ -467,9 +467,9 @@
         Si le plateau se remplit sans alignement, la partie est <strong>nulle</strong>.</p>
 
       <h3>Le plateau</h3>
-      <p>25 cases : <strong>10 Maisons Fondatrices</strong> (cases d'une seule couleur) et
-        <strong>15 Alliances</strong> (cases partagées en diagonale entre deux couleurs). Chacune des cinq Maisons a sa couleur :
-        Loup <span class="house-chip" style="--hc:#526585"><span class="crest crest--loup crest--inline" aria-hidden="true"></span></span>, Aigle <span class="house-chip" style="--hc:#C9962E"><span class="crest crest--aigle crest--inline" aria-hidden="true"></span></span>, Ours <span class="house-chip" style="--hc:#9B6543"><span class="crest crest--ours crest--inline" aria-hidden="true"></span></span>, Cerf <span class="house-chip" style="--hc:#4F8E5F"><span class="crest crest--cerf crest--inline" aria-hidden="true"></span></span> et Sanglier <span class="house-chip" style="--hc:#8A3834"><span class="crest crest--sanglier crest--inline" aria-hidden="true"></span></span> ; chaque Maison apparaît deux fois.</p>
+      <p>25 cases&nbsp;: <strong>10 Maisons Fondatrices</strong> (cases d'une seule couleur) et
+        <strong>15 Alliances</strong> (cases partagées en diagonale entre deux couleurs). Chacune des cinq Maisons a sa couleur&nbsp;:
+        Loup <span class="house-chip" style="--hc:#526585"><span class="crest crest--loup crest--inline" aria-hidden="true"></span></span>, Aigle <span class="house-chip" style="--hc:#C9962E"><span class="crest crest--aigle crest--inline" aria-hidden="true"></span></span>, Ours <span class="house-chip" style="--hc:#9B6543"><span class="crest crest--ours crest--inline" aria-hidden="true"></span></span>, Cerf <span class="house-chip" style="--hc:#4F8E5F"><span class="crest crest--cerf crest--inline" aria-hidden="true"></span></span> et Sanglier <span class="house-chip" style="--hc:#8A3834"><span class="crest crest--sanglier crest--inline" aria-hidden="true"></span></span>&nbsp;; chaque Maison apparaît deux fois.</p>
       </div>
       <div data-lang="en">
       <h2>Heraldis Rules</h2>
@@ -496,48 +496,48 @@
         Un joueur qui n'a plus de pion en réserve <strong>passe</strong> son tour.</p>
 
       <h3>Le Premier Serment</h3>
-      <p>Le Joueur Clair commence. <strong>Pour son tout premier coup, il doit jouer sur une Alliance</strong> :
+      <p>Le Joueur Clair commence. <strong>Pour son tout premier coup, il doit jouer sur une Alliance</strong>&nbsp;:
         les Maisons lui sont interdites pour ce seul coup. Ensuite, plus aucune restriction.</p>
 
       <h3>À votre tour</h3>
       <ul>
-        <li><strong>Placement libre</strong> : posez un pion sur n'importe quelle case vide.</li>
-        <li><strong>Capture</strong> : remplacez un pion adverse par le vôtre, à deux conditions :
+        <li><strong>Placement libre</strong>&nbsp;: posez un pion sur n'importe quelle case vide.</li>
+        <li><strong>Capture</strong>&nbsp;: remplacez un pion adverse par le vôtre, à deux conditions&nbsp;:
           <ul>
-            <li><strong>Immunité</strong> : un pion sur une Maison ne peut <em>jamais</em> être capturé ;</li>
-            <li><strong>Prérequis d'Alliance</strong> : pour capturer une Alliance, vous devez posséder un pion sur une Maison
+            <li><strong>Immunité</strong>&nbsp;: un pion sur une Maison ne peut <em>jamais</em> être capturé&nbsp;;</li>
+            <li><strong>Prérequis d'Alliance</strong>&nbsp;: pour capturer une Alliance, vous devez posséder un pion sur une Maison
               de <em>chacun</em> de ses deux symboles, n'importe où sur le plateau.</li>
           </ul>
         </li>
       </ul>
-      <p class="example">Exemple : pour capturer une case Aigle + Sanglier, il faut un pion sur une Maison Aigle <span class="house-chip" style="--hc:#C9962E"><span class="crest crest--aigle crest--inline" aria-hidden="true"></span></span>
+      <p class="example">Exemple&nbsp;: pour capturer une case Aigle + Sanglier, il faut un pion sur une Maison Aigle <span class="house-chip" style="--hc:#C9962E"><span class="crest crest--aigle crest--inline" aria-hidden="true"></span></span>
         et un pion sur une Maison Sanglier <span class="house-chip" style="--hc:#8A3834"><span class="crest crest--sanglier crest--inline" aria-hidden="true"></span></span>.</p>
 
       <h3>La Trêve</h3>
       <p>On ne peut pas reprendre <strong>immédiatement</strong> une case que l'adversaire vient de vous prendre.
-        Il faut jouer ailleurs ce tour-ci ; la reprise redevient possible ensuite.</p>
+        Il faut jouer ailleurs ce tour-ci&nbsp;; la reprise redevient possible ensuite.</p>
 
       <h3>Résumé d'un tour</h3>
       <ol class="rules-summary">
-        <li>Ai-je un pion en réserve ? Si non, je passe.</li>
+        <li>Ai-je un pion en réserve&nbsp;? Si non, je passe.</li>
         <li>Sinon, je pose sur une case vide, ou je capture une Alliance adverse si je possède les deux Maisons requises
           <em>(au tout premier coup, Clair doit jouer sur une Alliance)</em>.</li>
         <li>Un pion capturé retourne dans la réserve de son propriétaire.</li>
-        <li>Quatre pions alignés : victoire. Plateau plein sans alignement : partie nulle.</li>
+        <li>Quatre pions alignés&nbsp;: victoire. Plateau plein sans alignement&nbsp;: partie nulle.</li>
       </ol>
 
       <div class="rules-app">
       <h3>Dans l'application</h3>
       <ul>
         <li>Les symboles allumés sous chaque joueur indiquent les Maisons qu'il possède.</li>
-        <li>Dans les réglages, des aides de jeu (à activer ou non) signalent le dernier coup (contour blanc), la case sous Trêve (drapeau blanc) et les pions capturables (contour rouge ; moitié blanc, moitié rouge quand le dernier coup adverse est capturable), ou affichent les coordonnées des cases.</li>
-        <li>L'option « Chances de victoire » affiche une barre qui estime les chances de chaque joueur (calculée par l'ordinateur après chaque coup).</li>
+        <li>Dans les réglages, des aides de jeu (à activer ou non) signalent le dernier coup (contour blanc), la case sous Trêve (drapeau blanc) et les pions capturables (contour rouge&nbsp;; moitié blanc, moitié rouge quand le dernier coup adverse est capturable), ou affichent les coordonnées des cases.</li>
+        <li>L'option «&nbsp;Chances de victoire&nbsp;» affiche une barre qui estime les chances de chaque joueur (calculée par l'ordinateur après chaque coup).</li>
         <li>Côté plateau, vous pouvez jouer avec des palets ou des pions tournés, et afficher les emblèmes des Maisons sur les cases.</li>
-        <li>« Conseil » demande au Grand Maître le coup qu'il jouerait à votre place (une victoire obtenue avec un Conseil ne valide pas le niveau de l'adversaire).</li>
-        <li>« Défis » propose des positions à gagner en 2, 3 ou 4 coups, quoi que fasse l'adversaire, et un défi du jour (réussi plusieurs jours d'affilée, il forme une série).</li>
-        <li>En fin de partie, « Revoir la partie » la rejoue coup par coup et note les coups qui comptent : brillants (!!), seuls coups (!), erreurs (?), victoires manquées (?!) (calcul exact sur 2 coups d'avance) ; « Partager » envoie un lien vers la partie.</li>
+        <li>«&nbsp;Conseil&nbsp;» demande au Grand Maître le coup qu'il jouerait à votre place (une victoire obtenue avec un Conseil ne valide pas le niveau de l'adversaire).</li>
+        <li>«&nbsp;Défis&nbsp;» propose des positions à gagner en 2, 3 ou 4 coups, quoi que fasse l'adversaire, et un défi du jour (réussi plusieurs jours d'affilée, il forme une série).</li>
+        <li>En fin de partie, «&nbsp;Revoir la partie&nbsp;» la rejoue coup par coup et note les coups qui comptent&nbsp;: brillants (!!), seuls coups (!), erreurs (?), victoires manquées (?!) (calcul exact sur 2 coups d'avance)&nbsp;; «&nbsp;Partager&nbsp;» envoie un lien vers la partie.</li>
         <li>Les Statistiques gardent les 20 dernières parties, à revoir ou à partager.</li>
-        <li>Le plateau se joue aussi au clavier : flèches pour choisir la case, Entrée pour jouer.</li>
+        <li>Le plateau se joue aussi au clavier&nbsp;: flèches pour choisir la case, Entrée pour jouer.</li>
       </ul>
       </div>
       </div>
@@ -617,7 +617,7 @@
         The game, its rules and the app may not be reproduced or used without the author's permission.</p>
       <h3 data-i18n="credits">Crédits</h3>
       <ul data-lang="fr">
-        <li>Illustrations des Maisons : visuels provisoires générés par intelligence artificielle.</li>
+        <li>Illustrations des Maisons&nbsp;: visuels provisoires générés par intelligence artificielle.</li>
         <li>Polices <a href="fonts/OFL-cinzel.txt">Cinzel</a> et <a href="fonts/OFL-nunito.txt">Nunito</a>, sous licence SIL Open Font License 1.1.</li>
         <li>Application hors-ligne, installable sur téléphone, sans publicité ni collecte de données.</li>
       </ul>

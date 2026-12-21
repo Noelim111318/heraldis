@@ -29,10 +29,12 @@
   --ink-soft: #D9D0B8;
   --ink-dim: #ABA590;
   --yellow: #E8B84A;
-  --blue: #86AEEA;
-  --red: #EF6A5E;
-  --green: #5FCB85;
-  --teal: #4FD1C5;                             /* coup brillant (analyse) */
+  /* Teintes des Maisons (data.js), juste eclaircies pour rester lisibles sur
+     le fond (contraste >= 4.5:1) : bleu Loup, rouge Sanglier, vert Cerf. */
+  --blue: #7B8EAE;
+  --red: #D36C67;
+  --green: #569B68;
+  --teal: var(--blue);                         /* coup brillant (analyse) */
   --maxw: 560px;
   --font-title: 'Cinzel', var(--font);
 
@@ -770,6 +772,7 @@ body:not(.home-active) .gear-btn { display: none; }
 
 /* Tres petit ecran : « Fermer » de Revoir en icone seule (le texte reste lu) */
 @media (max-width: 359px) {
+  .result-actions .btn { flex: 1 1 100%; }      /* Rejouer / Accueil empiles, meme largeur */
   .replay-row .rp-close { flex: 1 1 0; }
   .replay-row .rp-close span {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;

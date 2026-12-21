@@ -238,7 +238,7 @@
 
     // ---- Nombres
     decimal: ',',
-    thousands: ' ',
+    thousands: '\u00a0',
     pct: function (n) { return n + ' %'; },
 
     // ---- Statistiques
