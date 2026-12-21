@@ -34,6 +34,8 @@
     modeDemo: 'IA contre IA',
     opponent: 'Adversaire',
     chooseOpp: 'Choisir l\'adversaire',
+    chooseAi: function (side) { return 'Choisir l\'IA ' + side; },
+    tutoShort: 'Tutoriel',
     validate: 'Valider',
     oppLevel: function (lv) { return 'Niveau ' + lv.toLowerCase(); },
     level: 'Niveau',
@@ -71,11 +73,17 @@
     rpMove: function (n, total, text) { return 'Coup ' + n + ' / ' + total + ' : ' + text; },
     rpPlay: 'Lecture',
     rvRunning: 'Analyse en cours…',
-    rvNone: 'Analyse : aucune erreur décelée (calcul exact à 2 coups).',
+    rvNone: 'Analyse : aucun moment clé (calcul exact à 2 coups).',
     rvKeys: 'Moments clés :',
     rvKeyAria: function (n, what) { return 'Coup ' + n + ' : ' + what; },
     rvMissedShort: 'occasion manquée',
     rvBlunderShort: 'erreur',
+    rvBrilliantShort: 'coup brillant',
+    rvOnlyShort: 'seul coup',
+    rvBestShort: 'bon coup',
+    rvBrilliant: function (who, opp, k) { return 'Coup brillant ! ' + who + ' trouve le seul coup qui force la victoire en ' + k + ' coups.'; },
+    rvBest: function (who, opp, k) { return 'Bon coup : ' + who + ' force la victoire en ' + k + ' coups.'; },
+    rvOnly: function (who, opp) { return 'Seul coup ! Tout autre coup laissait ' + opp + ' forcer la victoire.'; },
     rvMissed: function (who, opp, k, at) {
       return 'Occasion manquée : ' + who + (k === 1 ? ' pouvait gagner immédiatement en ' + at + '.'
         : ' pouvait forcer la victoire en ' + k + ' coups, en commençant par ' + at + '.');
@@ -154,6 +162,7 @@
     credits: 'Crédits',
     diag: 'Diagnostic',
     statsReset: 'Effacer les statistiques',
+    puzzlesReset: 'Réinitialiser les défis',
 
     // ---- Fichiers
     pdfFile: 'regles-heraldis.pdf',
@@ -232,6 +241,7 @@
     statsHeadDuo: ['', 'Parties', 'Clair', 'Foncé', 'Nulles'],
     statsTotal: 'Total',
     confirmStats: 'Effacer toutes les statistiques ?',
+    confirmPuzzles: 'Réinitialiser les défis ? Tous redeviendront à faire.',
 
     // ---- Donnees du jeu (noms affiches ; les identifiants restent dans data.js)
     houses: ['Loup', 'Aigle', 'Ours', 'Cerf', 'Sanglier'],
@@ -268,6 +278,8 @@
     modeDemo: 'AI vs AI',
     opponent: 'Opponent',
     chooseOpp: 'Choose your opponent',
+    chooseAi: function (side) { return 'Choose the ' + side + ' AI'; },
+    tutoShort: 'Tutorial',
     validate: 'Done',
     oppLevel: function (lv) { return lv + ' level'; },
     level: 'Level',
@@ -305,11 +317,17 @@
     rpMove: function (n, total, text) { return 'Move ' + n + ' of ' + total + ': ' + text; },
     rpPlay: 'Play',
     rvRunning: 'Analysing…',
-    rvNone: 'Analysis: no mistakes found (exact calculation, 2 moves ahead).',
+    rvNone: 'Analysis: no key moments (exact calculation, 2 moves ahead).',
     rvKeys: 'Key moments:',
     rvKeyAria: function (n, what) { return 'Move ' + n + ': ' + what; },
     rvMissedShort: 'missed win',
     rvBlunderShort: 'mistake',
+    rvBrilliantShort: 'brilliant move',
+    rvOnlyShort: 'only move',
+    rvBestShort: 'good move',
+    rvBrilliant: function (who, opp, k) { return 'Brilliant! ' + who + ' finds the only move that forces a win in ' + k + ' moves.'; },
+    rvBest: function (who, opp, k) { return 'Good move: ' + who + ' forces a win in ' + k + ' moves.'; },
+    rvOnly: function (who, opp) { return 'Only move! Anything else let ' + opp + ' force a win.'; },
     rvMissed: function (who, opp, k, at) {
       return 'Missed win: ' + who + (k === 1 ? ' could have won at once on ' + at + '.'
         : ' could force a win in ' + k + ' moves, starting with ' + at + '.');
@@ -388,6 +406,7 @@
     credits: 'Credits',
     diag: 'Diagnostics',
     statsReset: 'Clear statistics',
+    puzzlesReset: 'Reset puzzles',
 
     pdfFile: 'heraldis-rules.pdf',
     pdfName: 'Heraldis - Rules.pdf',
@@ -461,6 +480,7 @@
     statsHeadDuo: ['', 'Games', 'Light', 'Dark', 'Draws'],
     statsTotal: 'Total',
     confirmStats: 'Clear all statistics?',
+    confirmPuzzles: 'Reset the puzzles? All of them will be unsolved again.',
 
     houses: ['Wolf', 'Eagle', 'Bear', 'Stag', 'Boar'],
     levels: { facile: 'Easy', moyen: 'Medium', difficile: 'Hard' },

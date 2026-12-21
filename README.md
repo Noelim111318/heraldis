@@ -64,7 +64,7 @@ sans publicité ni collecte de données.
   battus, niveau suivant proposé).
 - **Tutoriel guidé** : une courte partie commentée sur le vrai plateau, pour apprendre
   les règles en deux minutes.
-- **Défis** : 36 positions à gagner en 2 ou 3 coups quelle que soit la défense,
+- **Défis** : 48 positions à gagner en 2, 3 ou 4 coups quelle que soit la défense,
   vérifiées par l'ordinateur, et un défi du jour.
 - **Revoir une partie** terminée, coup par coup ou en lecture automatique, avec
   l'**analyse** des erreurs et des victoires manquées (calcul exact à 2 coups d'avance).

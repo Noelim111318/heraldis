@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Le plateau de Heraldis : 25 cases colorées et des palets en bois">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="app-version" content="v1.15.0">
+  <meta name="app-version" content="v1.16.0">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0D19">
   <meta name="mobile-web-app-capable" content="yes">
@@ -221,7 +221,7 @@
   </div>
 
   <div class="header">
-    <div class="version-badge" id="app-version">v1.15.0</div>
+    <div class="version-badge" id="app-version">v1.16.0</div>
     <div class="lang-switch" role="group" aria-label="Langue" data-i18n-attr="aria-label:langGroup">
       <button type="button" data-set-lang="fr" lang="fr" aria-label="FR (Français)">FR</button><button type="button" data-set-lang="en" lang="en" aria-label="EN (English)">EN</button>
     </div>
@@ -270,24 +270,33 @@
       </div>
 
       <div id="opt-demo" hidden>
-        <div class="demo-grid">
-          <label class="select-field"><span><svg class="dot" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-1"/></svg> <span data-i18n="demoLight">IA Clair</span></span>
-            <select id="demo-ai-1"></select>
-          </label>
-          <label class="select-field"><span><svg class="dot" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-2"/></svg> <span data-i18n="demoDark">IA Foncé</span></span>
-            <select id="demo-ai-2"></select>
-          </label>
+        <button class="opp-row opp-row--side" id="opp-btn-1" type="button" data-side="1">
+          <svg class="dot opp-dot" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-1"/></svg>
+          <span class="opp-main"><span class="visually-hidden"><span data-i18n="demoLight"></span> : </span><span class="opp-name"></span><small class="opp-stars" aria-hidden="true"></small><span class="opp-sub"></span></span>
+          <svg class="ico opp-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+        <button class="opp-row opp-row--side" id="opp-btn-2" type="button" data-side="2">
+          <svg class="dot opp-dot" viewBox="0 0 100 120" aria-hidden="true"><use href="#pawn-2"/></svg>
+          <span class="opp-main"><span class="visually-hidden"><span data-i18n="demoDark"></span> : </span><span class="opp-name"></span><small class="opp-stars" aria-hidden="true"></small><span class="opp-sub"></span></span>
+          <svg class="ico opp-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+        <!-- Anciennes listes deroulantes (remplacees par les lignes ci-dessus en
+             v1.16.0) : gardees invisibles, l'ancien script les cherche encore
+             pendant une mise a jour (engine/README.md). -->
+        <div hidden>
+          <select id="demo-ai-1" aria-hidden="true" tabindex="-1"></select>
+          <select id="demo-ai-2" aria-hidden="true" tabindex="-1"></select>
         </div>
       </div>
 
       <p class="field-note" id="opt-duo" hidden data-i18n="duoNote">Deux joueurs sur le même appareil : passez-vous l'écran à chaque tour.</p>
 
       <button class="btn btn--primary btn--wide" id="start-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg><span data-i18n="start">Commencer</span></button>
-      <button class="btn btn--soft btn--wide" id="tuto-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-learn"/></svg><span data-i18n="tutoBtn">Apprendre à jouer (tutoriel)</span></button>
     </section>
 
     <div class="home-links">
       <button class="btn btn--soft" id="rules-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="rules">Règles</span></button>
+      <button class="btn btn--soft" id="tuto-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-learn"/></svg><span data-i18n="tutoShort">Tutoriel</span></button>
       <button class="btn btn--soft" id="puzzles-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg><span data-i18n="puzzles">Défis</span></button>
       <button class="btn btn--soft" id="stats-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="stats">Statistiques</span></button>
     </div>
@@ -523,7 +532,7 @@
         <li>L'option « Chances de victoire » affiche une barre qui estime les chances de chaque joueur (calculée par l'ordinateur après chaque coup).</li>
         <li>Côté plateau, vous pouvez jouer avec des palets ou des pions tournés, et afficher les emblèmes des Maisons sur les cases.</li>
         <li>« Conseil » demande au Grand Maître le coup qu'il jouerait à votre place.</li>
-        <li>« Défis » propose des positions à gagner en 2 ou 3 coups, quoi que fasse l'adversaire, et un défi du jour.</li>
+        <li>« Défis » propose des positions à gagner en 2, 3 ou 4 coups, quoi que fasse l'adversaire, et un défi du jour.</li>
         <li>En fin de partie, « Revoir la partie » la rejoue coup par coup et signale les erreurs (calcul exact sur 2 coups d'avance) ; « Partager » envoie un lien vers la partie.</li>
         <li>Le plateau se joue aussi au clavier : flèches pour choisir la case, Entrée pour jouer.</li>
       </ul>
@@ -573,7 +582,7 @@
         <li>The “Winning chances” option shows a bar estimating each player's chances (computed by the computer after each move).</li>
         <li>For the board, you can play with discs or turned pawns, and show the House emblems on the cells.</li>
         <li>“Hint” asks the Grand Master which move it would play in your place.</li>
-        <li>“Puzzles” offers positions to win in 2 or 3 moves, whatever the opponent does, and a daily puzzle.</li>
+        <li>“Puzzles” offers positions to win in 2, 3 or 4 moves, whatever the opponent does, and a daily puzzle.</li>
         <li>After a game, “Review the game” replays it move by move and points out mistakes (exact calculation, 2 moves ahead); “Share” sends a link to the game.</li>
         <li>The board can also be played with the keyboard: arrow keys to pick a cell, Enter to play.</li>
       </ul>
@@ -626,6 +635,9 @@
       <div class="puzzle-list" id="puzzle-list"></div>
     </section>
     <button class="btn btn--soft" id="puzzles-back-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span data-i18n="back">Retour</span></button>
+    <div class="home-footer">
+      <button class="diag-link" id="puzzles-reset-btn" type="button" data-i18n="puzzlesReset">Réinitialiser les défis</button>
+    </div>
   </div>
 
   <!-- ===================================================== STATISTIQUES -->

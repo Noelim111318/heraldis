@@ -19,7 +19,7 @@ const G = require('../game.js');
 const AI = require('../ai.js');
 const P = require('../puzzles.js');
 
-const WANT = { 2: 24, 3: 12 };        // nombre de defis par difficulte (anciens compris)
+const WANT = { 2: 24, 3: 12, 4: 12 }; // nombre de defis par difficulte (anciens compris)
 const WANT_CAPTURES = 12;             // dont au moins ceci commencent par une capture
 const MAX_GAMES = 20000;
 
@@ -33,7 +33,7 @@ function rand() {
 }
 AI.setRandom(rand);
 
-const found = { 2: [], 3: [] };
+const found = { 2: [], 3: [], 4: [] };
 const seen = new Set();
 let captures = 0;
 const keyOf = (s) => Array.prototype.join.call(s.board, '') + s.toMove + s.truce;
@@ -60,7 +60,7 @@ function dist(a, b) {
   return best;
 }
 const pieces = (s) => Array.prototype.filter.call(s.board, Boolean).length;
-const all = () => found[2].concat(found[3]);
+const all = () => found[2].concat(found[3], found[4]);
 function varied(s, k) {
   if (pieces(s) < MIN_PIECES) return false;
   const r = rel(s);
@@ -85,8 +85,8 @@ P.list.slice().sort((x, y) => (x.id || 0) - (y.id || 0)).forEach((d, n) => {
   if (!varied(s, d.k) || found[d.k].length >= WANT[d.k]) { console.log(`  defi id ${id} retire (trop proche d'un autre, ou trop tot dans la partie)`); return; }
   add(s, { id, moves: d.moves.slice(), k: d.k, first: d.first, capture: s.board[d.first] !== 0 });
 });
-console.log(`gardes : ${found[2].length} en 2, ${found[3].length} en 3`);
-const full = () => found[2].length >= WANT[2] && found[3].length >= WANT[3] && captures >= WANT_CAPTURES;
+console.log(`gardes : ${found[2].length} en 2, ${found[3].length} en 3, ${found[4].length} en 4`);
+const full = () => [2, 3, 4].every((k) => found[k].length >= WANT[k]) && captures >= WANT_CAPTURES;
 
 function consider(s, moves) {
   const key = keyOf(s);
@@ -97,9 +97,14 @@ function consider(s, moves) {
   const w2 = P.winningMoves(s, 2);
   let k = 0, first = -1;
   if (w2.length === 1) { k = 2; first = w2[0]; }
-  else if (w2.length === 0 && found[3].length < WANT[3] && rand() < 0.25) {   // gagner en 3 : couteux, echantillonne
+  else if (w2.length === 0 && (found[3].length < WANT[3] || found[4].length < WANT[4]) && rand() < 0.25) {
+    // gagner en 3, puis en 4 (si pas en 3) : couteux, echantillonne
     const w3 = P.winningMoves(s, 3);
-    if (w3.length === 1) { k = 3; first = w3[0]; }
+    if (w3.length === 1 && found[3].length < WANT[3]) { k = 3; first = w3[0]; }
+    else if (w3.length === 0 && found[4].length < WANT[4]) {
+      const w4 = P.winningMoves(s, 4);
+      if (w4.length === 1) { k = 4; first = w4[0]; }
+    }
   }
   if (!k || !varied(s, k)) return;
   const isCapture = s.board[first] !== 0;
@@ -108,7 +113,7 @@ function consider(s, moves) {
   if (slotsLeft <= 0) return;
   if (!isCapture && captures < WANT_CAPTURES && slotsLeft <= WANT_CAPTURES - captures) return;
   add(s, { id: nextId++, moves: moves.slice(), k, first, capture: isCapture });
-  console.log(`  defi gagnant en ${k} (${found[2].length}+${found[3].length}) ${isCapture ? 'capture ' : ''}apres ${moves.length} coups`);
+  console.log(`  defi gagnant en ${k} (${found[2].length}+${found[3].length}+${found[4].length}) ${isCapture ? 'capture ' : ''}apres ${moves.length} coups`);
 }
 
 let games = 0;
@@ -124,10 +129,11 @@ while (!full() && games < MAX_GAMES) {
     moves.push(m);
   }
 }
-console.log(`${games} parties ; ${found[2].length} defis en 2, ${found[3].length} en 3, ${captures} par capture`);
+console.log(`${games} parties ; ${found[2].length} defis en 2, ${found[3].length} en 3, ${found[4].length} en 4, ${captures} par capture`);
 
 // Verification finale (independante de la generation) puis ecriture.
-const list = found[2].sort((x, y) => x.id - y.id).concat(found[3].sort((x, y) => x.id - y.id)).map((d) => {
+const byId = (x, y) => x.id - y.id;
+const list = found[2].sort(byId).concat(found[3].sort(byId), found[4].sort(byId)).map((d) => {
   const s = P.position(d);
   const wins = P.winningMoves(s, d.k);
   if (wins.length !== 1 || wins[0] !== d.first || P.forces(s, d.k - 1)) throw new Error('defi invalide : ' + JSON.stringify(d));

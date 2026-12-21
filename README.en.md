@@ -57,7 +57,7 @@ data collection.
   statistics and progress (opponents beaten, next level suggested).
 - **Guided tutorial**: a short commented game on the real board, to learn the rules
   in two minutes.
-- **Puzzles**: 36 positions to win in 2 or 3 moves whatever the defence, checked
+- **Puzzles**: 48 positions to win in 2, 3 or 4 moves whatever the defence, checked
   by the computer, plus a daily puzzle.
 - **Review a finished game**, move by move or played back automatically, with an
   **analysis** of mistakes and missed wins (exact calculation, 2 moves ahead).

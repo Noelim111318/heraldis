@@ -54,29 +54,48 @@
     }
     return best[Math.floor((rand || Math.random)() * best.length)];
   }
-  // Analyse d'un coup joue (Revoir la partie), exacte sur 2 coups d'avance :
-  //  - 'missed'  : le joueur pouvait forcer la victoire en k coups (k <= 2) et
-  //                ne l'a pas fait ; best = un coup qui gagnait ;
-  //  - 'blunder' : apres le coup, l'adversaire force la victoire en k coups,
-  //                alors qu'un autre coup (best) l'evitait.
-  // null sinon (dont : position deja perdue, aucun coup ne sauvait).
+  // Analyse d'un coup joue (Revoir la partie), exacte sur 2 coups d'avance.
+  // Seul ce que le calcul prouve est note :
+  //  - 'brilliant' : le seul coup qui force la victoire (en 2 coups) ;
+  //  - 'best'      : un coup qui force la victoire en 2 coups, parmi plusieurs ;
+  //  - 'only'      : le seul coup qui evite une defaite forcee ;
+  //  - 'missed'    : le joueur pouvait forcer la victoire en k coups (k <= 2) et
+  //                  ne l'a pas fait ; best = un coup qui gagnait ;
+  //  - 'blunder'   : apres le coup, l'adversaire force la victoire en k coups,
+  //                  alors qu'un autre coup (best) l'evitait.
+  // null sinon : coup sans enjeu prouve, victoire immediate (evidente), ou
+  // position deja perdue (aucun coup ne sauvait).
   var DEPTH = 2;
   function reviewMove(s, m) {
-    var wins = winningMoves(s, DEPTH);
+    var wins = winningMoves(s, DEPTH), rec;
     if (wins.length) {
-      if (wins.indexOf(m) !== -1) return null;
       var now = winningMoves(s, 1);
-      return { type: 'missed', k: now.length ? 1 : DEPTH, best: now.length ? now[0] : wins[0] };
+      if (wins.indexOf(m) === -1) return { type: 'missed', k: now.length ? 1 : DEPTH, best: now.length ? now[0] : wins[0] };
+      if (now.length) return null;                    // gagner tout de suite : rien a souligner
+      return { type: wins.length === 1 ? 'brilliant' : 'best', k: DEPTH };
     }
-    var rec = G.play(s, m), k = s.winner ? 0 : movesToWin(s, DEPTH);
+    rec = G.play(s, m);
+    var k = s.winner ? 0 : movesToWin(s, DEPTH);
     G.undo(s, m, rec);
-    if (!k) return null;
-    var alts = G.legalMoves(s);
-    for (var i = 0; i < alts.length; i++) {
-      var a = alts[i];
+    var alts = G.legalMoves(s), i, a, safe;
+    if (!k) {
+      // coup sur : etait-il le seul ? (on s'arrete au premier autre coup sur)
+      if (alts.length < 2) return null;
+      for (i = 0; i < alts.length; i++) {
+        a = alts[i];
+        if (a === m) continue;
+        rec = G.play(s, a);
+        safe = s.winner || !forces(s, DEPTH);
+        G.undo(s, a, rec);
+        if (safe) return null;
+      }
+      return { type: 'only', k: 0 };
+    }
+    for (i = 0; i < alts.length; i++) {
+      a = alts[i];
       if (a === m) continue;
       rec = G.play(s, a);
-      var safe = s.winner || !forces(s, DEPTH);
+      safe = s.winner || !forces(s, DEPTH);
       G.undo(s, a, rec);
       if (safe) return { type: 'blunder', k: k, best: a };
     }
@@ -138,6 +157,18 @@
     { id: 52, k: 3, first: 9, moves: [12, 6, 16, 8, 7, 17, 11, 13, 3, 15, 2, 21] },
     { id: 53, k: 3, first: 2, moves: [12, 21, 11, 13, 17, 22, 23, 5] },
     { id: 54, k: 3, first: 16, moves: [8, 12, 13, 18, 7, 5, 6, 9, 1, 19, 11] },
+    { id: 55, k: 4, first: 16, moves: [13, 17, 2, 5, 3, 11, 23, 1, 22, 6] },
+    { id: 56, k: 4, first: 7, moves: [18, 8, 12, 0, 6, 24, 16, 22, 1, 6, 17, 18] },
+    { id: 57, k: 4, first: 20, moves: [1, 3, 6, 11, 12, 7, 15, 18, 8, 4] },
+    { id: 58, k: 4, first: 16, moves: [1, 3, 8, 20, 7, 10, 6, 7, 11] },
+    { id: 59, k: 4, first: 6, moves: [12, 8, 13, 11, 17, 5, 10, 7] },
+    { id: 60, k: 4, first: 5, moves: [13, 12, 18, 8, 16, 17, 7, 0, 1, 19, 6, 11, 4] },
+    { id: 61, k: 4, first: 15, moves: [6, 11, 12, 24, 18, 7, 22, 0, 16] },
+    { id: 62, k: 4, first: 1, moves: [18, 12, 4, 13, 11, 7, 17, 19] },
+    { id: 63, k: 4, first: 1, moves: [12, 7, 23, 21, 11, 13, 17, 5, 16, 8, 6] },
+    { id: 64, k: 4, first: 6, moves: [12, 7, 13, 11, 19, 3, 15, 8] },
+    { id: 65, k: 4, first: 5, moves: [13, 0, 22, 6, 12, 10, 2, 12, 18, 15] },
+    { id: 66, k: 4, first: 19, moves: [12, 24, 17, 7, 11, 13, 5, 23, 21, 18, 8] },
   ];
   // <<< LISTE
 

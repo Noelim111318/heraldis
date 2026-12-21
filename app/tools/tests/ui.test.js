@@ -328,7 +328,7 @@ test('revoir : analyse (moments cles) et lecture automatique', { skip: SKIP, tim
   await p.waitForSelector('#result:not([hidden])');
   await p.click('#review-btn');
   await p.waitForFunction(() => !/Analyse en cours/.test(document.querySelector('#rp-keys').textContent));
-  assert.deepStrictEqual(await p.$$eval('#rp-keys .rp-key', (l) => l.map((b) => Number(b.textContent))), [4, 5]);
+  assert.deepStrictEqual(await p.$$eval('#rp-keys .rp-key', (l) => l.map((b) => b.textContent)), ['4 ?', '5 ?!']);
   await p.click('#rp-keys .rp-key >> nth=0');
   assert.match(await p.textContent('#rp-note'), /^Erreur : Clair peut maintenant gagner/);
   assert.strictEqual(await p.$$eval('#board .cell.is-hint', (l) => l.length), 1, 'meilleur coup encadre');
@@ -458,9 +458,48 @@ test('accueil : adversaire et reglages sur leurs propres ecrans, retour par Reto
   await p.goBack();
   await p.waitForSelector('#screen-home.active');
   assert.strictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('heraldis:prefs'))).pieces, 'pawn');
+  // IA contre IA : meme ecran de choix, pour chaque camp ; l'adversaire « contre l'IA » ne change pas
+  await p.click('#mode-seg label:has(input[value="demo"])');
+  await p.click('#opp-btn-2');
+  await p.waitForSelector('#screen-opponent.active');
+  assert.match(await p.textContent('#opponent-title'), /Choisir l'IA Foncé/);
+  await p.click('#ai-list .ai-opt:has(input[value="greedy"])');
+  await p.click('#level-seg label:has(input[value="facile"])');
+  await p.click('#opponent-ok');
+  await p.waitForSelector('#screen-home.active');
+  assert.match(await p.textContent('#opp-btn-2'), /L'Écuyer.*Niveau facile/);
+  let prefs = JSON.parse(await p.evaluate(() => localStorage.getItem('heraldis:prefs')));
+  assert.strictEqual(prefs.demo2, 'greedy:facile');
+  assert.strictEqual(prefs.ai + ':' + prefs.level, 'minimax:difficile');
+  await p.click('#mode-seg label:has(input[value="ai"])');
+  await p.click('#opp-btn');
+  assert.strictEqual(await p.isChecked('#ai-list input[value="minimax"]'), true, 'liste remise sur l\'adversaire');
+  assert.match(await p.textContent('#opponent-title'), /Choisir l'adversaire/);
+  await p.click('#opponent-ok');
+  await p.waitForSelector('#screen-home.active');
+  prefs = JSON.parse(await p.evaluate(() => localStorage.getItem('heraldis:prefs')));
+  assert.strictEqual(prefs.demo2, 'greedy:facile');
   // Commencer lance bien une partie contre l'adversaire choisi
   await p.click('#start-btn');
   await p.waitForSelector('#screen-play.active');
   assert.match(await p.textContent('#name-2'), /Grand Maître/);
+  assert.deepStrictEqual(errors, []);
+});
+
+test('defis : reinitialiser efface les reussites, et rien d\'autre', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo', tutoSeen: true });
+  await p.evaluate(() => {
+    localStorage.setItem('heraldis:puzzles', JSON.stringify({ done: [1, 4] }));
+    localStorage.setItem('heraldis:stats', JSON.stringify({ duo: { played: 1 } }));
+  });
+  await p.reload();
+  await p.click('#puzzles-btn');
+  await p.waitForSelector('#screen-puzzles.active');
+  const solved = () => p.$$eval('#puzzle-list .is-solved', (l) => l.length);
+  assert.ok(await solved() >= 2);
+  await p.click('#puzzles-reset-btn');                   // confirmation acceptee (newPage)
+  assert.strictEqual(await solved(), 0);
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('heraldis:puzzles')), null);
+  assert.ok(await p.evaluate(() => localStorage.getItem('heraldis:stats')), 'statistiques gardees');
   assert.deepStrictEqual(errors, []);
 });

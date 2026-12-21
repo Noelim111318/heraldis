@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.15.0';
+  var APP_VERSION = 'v1.16.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -800,12 +800,12 @@
     show: function () {
       var r = game.replay, n = game.history.length;
       var a = game.review && r > 0 ? game.review[r - 1] : null;
-      hintCell = a ? a.best : -1;             // le meilleur coup, encadre de blanc
+      hintCell = a && a.best != null ? a.best : -1;     // erreur : le meilleur coup, encadre de blanc
       render();
       var who = r > 0 ? G.fromJSON(game.history[r - 1].state).toMove : 0;
       setStatus(r === 0 ? t('rpStart', n) : t('rpMove', r, n, moveText(G.fromJSON(game.history[r - 1].state), game.history[r - 1].move)));
       var note = '';
-      if (a) note = t(a.type === 'missed' ? 'rvMissed' : 'rvBlunder', sideName(who), sideName(3 - who), a.k, cellAt(a.best));
+      if (a) note = t(RV_TEXT[a.type], sideName(who), sideName(3 - who), a.k, a.best != null ? cellAt(a.best) : '');
       else if (r === n) note = endText();
       $('#rp-note').textContent = note;
       $('#rp-note').hidden = !note;
@@ -816,7 +816,8 @@
       $('#rp-play').innerHTML = icon(playing ? 'pause' : 'play');
       $('#rp-play').setAttribute('aria-label', t(playing ? 'pause' : 'rpPlay'));
     },
-    // Moments cles : un bouton par erreur ou occasion manquee.
+    // Moments cles : un bouton par coup brillant, seul coup, erreur ou occasion
+    // manquee (les simples « bons coups » sont seulement marques dans l'historique).
     keys: function () {
       var box = $('#rp-keys'), rv = game.review;
       box.textContent = '';
@@ -825,24 +826,23 @@
       box.appendChild(lab);
       if (!rv) { lab.textContent = t('rvRunning'); return; }
       var marks = [];
-      rv.forEach(function (a, i) { if (a) marks.push(i + 1); });
+      rv.forEach(function (a, i) { if (a && a.type !== 'best') marks.push(i + 1); });
       if (!marks.length) { lab.textContent = t('rvNone'); return; }
       lab.textContent = t('rvKeys');
       marks.forEach(function (m) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'rp-key rp-key--' + rv[m - 1].type;
-        b.textContent = m;
-        b.setAttribute('aria-label', t('rvKeyAria', m, t(rv[m - 1].type === 'missed' ? 'rvMissedShort' : 'rvBlunderShort')));
+        b.textContent = m + ' ' + RV_SYM[rv[m - 1].type];      // le symbole, pas seulement la couleur
+        b.setAttribute('aria-label', t('rvKeyAria', m, t(RV_TEXT[rv[m - 1].type] + 'Short')));
         if (m === game.replay) b.setAttribute('aria-current', 'true');
         b.addEventListener('click', function () { Replay.go(m); });
         box.appendChild(b);
       });
-      // historique des coups : erreurs marquees
+      // historique des coups : chaque coup note est marque (!!, !, ?, ?!)
       var lis = $('#log-list').children;
       for (var i = 0; i < lis.length; i++) {
-        lis[i].classList.toggle('is-blunder', !!(rv[i] && rv[i].type === 'blunder'));
-        lis[i].classList.toggle('is-missed', !!(rv[i] && rv[i].type === 'missed'));
+        for (var ty in RV_TEXT) lis[i].classList.toggle('is-' + ty, !!(rv[i] && rv[i].type === ty));
       }
     },
     play: function () {
@@ -868,6 +868,9 @@
       setStatus(t(game.state.winner && game.state.winner !== G.DRAW ? 'statusOver' : 'statusDraw'));
     },
   };
+  // Notes de l'analyse (puzzles.js, reviewMove) -> textes (cle, et cle + 'Short').
+  var RV_TEXT = { brilliant: 'rvBrilliant', best: 'rvBest', only: 'rvOnly', missed: 'rvMissed', blunder: 'rvBlunder' };
+  var RV_SYM = { brilliant: '!!', best: '!', only: '!', missed: '?!', blunder: '?' };
   // Resultat d'une partie terminee, en une phrase (fin du replay).
   function endText() {
     var w = game.state.winner;
@@ -979,6 +982,7 @@
     Replay.stop();
     AIRunner.cancel();
     Odds.cancel();
+    if (id !== 'screen-opponent' && oppTarget) { oppTarget = 0; setRadio('ai', prefs.ai); setRadio('level', prefs.level); }
     if (id === 'screen-home') refreshHome();
     if (id === 'screen-puzzles') renderPuzzleList();      // reussites a jour (retour depuis un defi)
   });
@@ -1388,6 +1392,12 @@
   });
   $('#puzzles-btn').addEventListener('click', function () { renderPuzzleList(); E.screens.show('screen-puzzles', { push: true }); });
   $('#puzzles-back-btn').addEventListener('click', goHome);
+  // Defis reussis : effaces seuls (statistiques, reglages et partie en cours gardes).
+  $('#puzzles-reset-btn').addEventListener('click', function () {
+    if (!window.confirm(t('confirmPuzzles'))) return;
+    E.store.remove('puzzles');
+    renderPuzzleList();
+  });
 
   /* ---------------------------------------------------------- Progression */
   // Adversaires battus (au moins une victoire, d'apres les statistiques).
@@ -1416,7 +1426,7 @@
     });
     document.querySelectorAll('#level-seg input').forEach(function (inp) {
       var mark = inp.nextElementSibling.querySelector('.lv-beaten');
-      var on = beaten(prefs.ai, inp.value);
+      var on = beaten(oppChoice().ai, inp.value);
       if (on && !mark) {
         mark = document.createElement('span');
         mark.className = 'lv-beaten';
@@ -1545,8 +1555,8 @@
       sel.value = prefs['demo' + p];
       if (!sel.value) sel.selectedIndex = 0;
     });
-    setRadio('ai', prefs.ai);
-    setRadio('level', prefs.level);
+    setRadio('ai', oppChoice().ai);
+    setRadio('level', oppChoice().level);
   }
 
   function buildHome() {
@@ -1574,7 +1584,11 @@
     $('#main').addEventListener('change', function (e) {
       var inp = e.target;
       if (!inp.checked || RADIOS.indexOf(inp.name) === -1) return;
-      prefs[inp.name] = inp.value; savePrefs(); refreshHome();
+      if (oppTarget && (inp.name === 'ai' || inp.name === 'level')) {
+        var cur = oppChoice(), ai = inp.name === 'ai' ? inp.value : cur.ai;
+        prefs['demo' + oppTarget] = ai + (aiById(ai).levels ? ':' + (inp.name === 'level' ? inp.value : cur.level) : '');
+      } else prefs[inp.name] = inp.value;
+      savePrefs(); refreshHome();
       if (inp.name === 'pieces') { applyPieceStyle(); shownPieces.fill(-1); if (game) render(); }
     });
 
@@ -1610,24 +1624,51 @@
     });
   }
 
+  // Choix d'IA en cours sur l'ecran « adversaire » : 0 = adversaire (contre l'IA),
+  // 1 / 2 = IA Clair / IA Fonce (IA contre IA, prefs.demo1 / demo2 = « ia:niveau »).
+  var oppTarget = 0;
+  function demoChoice(p) {
+    var parts = String(prefs['demo' + p]).split(':');
+    return { ai: aiById(parts[0]).id, level: parts[1] || 'moyen' };
+  }
+  function oppChoice() { return oppTarget ? demoChoice(oppTarget) : { ai: prefs.ai, level: prefs.level }; }
+  function fillOppRow(btn, aiId, level) {
+    var a = aiById(aiId);
+    btn.querySelector('.opp-name').textContent = aiName(a.id);
+    btn.querySelector('.opp-stars').textContent = '★★★★★'.slice(0, a.stars || 1);
+    btn.querySelector('.opp-sub').textContent = (a.levels ? t('oppLevel', levelName(level)) + ' · ' : '') + aiText(a.id, 'tech');
+    var mark = btn.querySelector('.opp-beaten');
+    if (!mark) return;
+    var badge = document.querySelector('#ai-list input[value="' + a.id + '"]');
+    badge = badge && badge.parentNode.querySelector('.ai-beaten');
+    mark.hidden = !badge || badge.hidden;
+    if (badge && !badge.hidden) {
+      mark.textContent = badge.textContent;
+      mark.setAttribute('aria-label', badge.getAttribute('aria-label'));
+    }
+  }
+  function openOpponent(target) {
+    oppTarget = target;
+    var c = oppChoice();
+    setRadio('ai', c.ai);
+    setRadio('level', c.level);
+    refreshHome();
+    E.screens.show('screen-opponent', { push: true });
+  }
+
   function refreshHome() {
     $('#opt-ai').hidden = prefs.mode !== 'ai';
     $('#opt-demo').hidden = prefs.mode !== 'demo';
     $('#opt-duo').hidden = prefs.mode !== 'duo';
-    $('#level-field').hidden = !aiById(prefs.ai).levels;
+    $('#level-field').hidden = !aiById(oppChoice().ai).levels;
+    $('#opponent-title').textContent = oppTarget ? t('chooseAi', sideName(oppTarget)) : t('chooseOpp');
     renderProgress();
-    // Ligne de l'adversaire : nom, force, niveau et methode ; la toucher ouvre la liste.
-    var a = aiById(prefs.ai);
-    $('#opp-name').textContent = aiName(a.id);
-    $('#opp-stars').textContent = '★★★★★'.slice(0, a.stars || 1);
-    $('#opp-sub').textContent = (a.levels ? t('oppLevel', levelName(prefs.level)) + ' · ' : '') + aiText(a.id, 'tech');
-    var badge = document.querySelector('#ai-list input[value="' + a.id + '"]');
-    badge = badge && badge.parentNode.querySelector('.ai-beaten');
-    $('#opp-beaten').hidden = !badge || badge.hidden;
-    if (badge && !badge.hidden) {
-      $('#opp-beaten').textContent = badge.textContent;
-      $('#opp-beaten').setAttribute('aria-label', badge.getAttribute('aria-label'));
-    }
+    // Lignes d'adversaire (contre l'IA ; IA Clair et IA Fonce) : la toucher ouvre la liste.
+    fillOppRow($('#opp-btn'), prefs.ai, prefs.level);
+    [1, 2].forEach(function (p) {
+      var c = demoChoice(p);
+      fillOppRow(pid('opp-btn', p), c.ai, c.level);
+    });
     var saved = E.store.load('game', null);
     // premiere visite (ni partie en cours, ni partie terminee) : proposer le tutoriel
     $('#welcome').hidden = !!prefs.tutoSeen || !!saved || Object.keys(E.store.load('stats', {})).length > 0;
@@ -1695,7 +1736,8 @@
   $('#rules-btn').addEventListener('click', function () { E.screens.show('screen-rules', { push: true }); });
   $('#stats-btn').addEventListener('click', function () { renderStats(); E.screens.show('screen-stats', { push: true }); });
   $('#rules-back-btn').addEventListener('click', goHome);
-  $('#opp-btn').addEventListener('click', function () { E.screens.show('screen-opponent', { push: true }); });
+  $('#opp-btn').addEventListener('click', function () { openOpponent(0); });
+  [1, 2].forEach(function (p) { pid('opp-btn', p).addEventListener('click', function () { openOpponent(p); }); });
   $('#opponent-ok').addEventListener('click', goHome);
   $('#settings-btn').addEventListener('click', function () { E.screens.show('screen-settings', { push: true }); });
   $('#settings-back-btn').addEventListener('click', goHome);
