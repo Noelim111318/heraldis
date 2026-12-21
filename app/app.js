@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.17.0';
+  var APP_VERSION = 'v1.18.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -262,18 +262,20 @@
       mode: game.mode, players: game.players,
       state: G.toJSON(game.state),
       history: game.history.map(function (h) { return { state: h.state, move: h.move, text: h.text }; }),
+      hinted: !!game.hinted,
     });
   }
 
   function loadSavedGame() {
     var g = E.store.load('game', null);
-    if (!g || !g.state || !g.players) return null;
+    // enregistrement abime (ecriture interrompue, ancienne version) : ignore
+    if (!g || !g.state || !g.state.board || !g.players || !g.players[1] || !g.players[2]) return null;
     try {
       return {
         mode: g.mode, players: g.players,
         state: G.fromJSON(g.state),
         history: g.history || [],
-        over: false, paused: false, counted: false,
+        over: false, paused: false, counted: false, hinted: !!g.hinted,
       };
     } catch (e) { return null; }
   }
@@ -402,7 +404,9 @@
     var note = '';
     if (game.mode === 'ai' && humanWon && !game.counted) {
       var opp = game.players[3 - w];
-      if (!beaten(opp.ai, opp.level)) {
+      if (game.hinted) {
+        if (!beaten(opp.ai, opp.level)) note = t('hintedWin');
+      } else if (!beaten(opp.ai, opp.level)) {
         var nx = nextChallenge(opp.ai, opp.level);
         note = t('firstWin', aiShort(opp.ai, opp.level)) + ' ' + (nx ? t('tryNext', aiShort(nx.ai, nx.level)) : t('beatAll'));
       }
@@ -750,6 +754,7 @@
   $('#hint-btn').addEventListener('click', function () {
     if (!isHumanTurn()) return;
     var s = game.state, ply0 = s.ply;
+    game.hinted = true;                       // progression : une victoire avec Conseil ne valide pas le niveau
     setStatus(t('hintSearch'), true);
     $('#hint-btn').disabled = true;
     AIRunner.think(s, D.hintAi.id, aiCfg(D.hintAi.id, D.hintAi.level), function (res) {
@@ -1296,6 +1301,17 @@
     b.addEventListener('click', function () { Puzzle.start(n); });
     return b;
   }
+  // Case numerotee de la grille (comme une grille de niveaux) : le numero seul,
+  // le nom complet et « reussi » pour les lecteurs d'ecran.
+  function puzzleTile(n) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'puzzle-item puzzle-tile' + (isSolved(n) ? ' is-solved' : '');
+    b.textContent = String(n + 1);
+    b.setAttribute('aria-label', t('pzItem', n + 1) + (isSolved(n) ? ', ' + t('pzSolvedMark') : ''));
+    b.addEventListener('click', function () { Puzzle.start(n); });
+    return b;
+  }
   function renderPuzzleList() {
     var box = $('#puzzle-list');
     box.textContent = '';
@@ -1325,7 +1341,7 @@
       box.appendChild(h);
       var grid = document.createElement('div');
       grid.className = 'puzzle-grid';
-      idx.forEach(function (n) { grid.appendChild(puzzleButton(n, t('pzItem', n + 1))); });
+      idx.forEach(function (n) { grid.appendChild(puzzleTile(n)); });
       box.appendChild(grid);
     });
   }
@@ -1452,7 +1468,12 @@
   /* ---------------------------------------------------------- Progression */
   // Adversaires battus (au moins une victoire, d'apres les statistiques).
   function statKey(ai, level) { return 'ai:' + ai + (aiById(ai).levels ? ':' + level : ''); }
-  function beaten(ai, level) { var r = E.store.load('stats', {})[statKey(ai, level)]; return !!(r && r.w > 0); }
+  // Niveau battu : au moins une victoire sans Conseil (v). Statistiques d'avant
+  // v1.18.0 (sans v) : toutes leurs victoires comptent.
+  function beaten(ai, level) {
+    var r = E.store.load('stats', {})[statKey(ai, level)];
+    return !!r && (r.v != null ? r.v : r.w) > 0;
+  }
   // Prochain defi : niveau suivant de la meme IA, sinon IA suivante (premier niveau non battu).
   function nextChallenge(ai, level) {
     var seq = [];
@@ -1495,8 +1516,9 @@
       var human = game.players[1].type === 'human' ? 1 : 2;
       var ai = game.players[3 - human];
       key = 'ai:' + ai.ai + (aiById(ai.ai).levels ? ':' + ai.level : '');
-      rec = st[key] || { w: 0, l: 0, d: 0 };
-      if (w === G.DRAW) rec.d++; else if (w === human) rec.w++; else rec.l++;
+      rec = st[key] || { w: 0, l: 0, d: 0, v: 0 };
+      if (rec.v == null) rec.v = rec.w;          // enregistrement d'avant v1.18.0
+      if (w === G.DRAW) rec.d++; else if (w === human) { rec.w++; if (!game.hinted) rec.v++; } else rec.l++;
     } else if (game.mode === 'duo') {
       key = 'duo';
       rec = st[key] || { w: 0, l: 0, d: 0 };       // w = Clair, l = Fonce
@@ -1788,7 +1810,7 @@
       var c = demoChoice(p);
       fillOppRow(pid('opp-btn', p), c.ai, c.level);
     });
-    var saved = E.store.load('game', null);
+    var saved = loadSavedGame();
     // premiere visite (ni partie en cours, ni partie terminee) : proposer le tutoriel
     $('#welcome').hidden = !!prefs.tutoSeen || !!saved || Object.keys(E.store.load('stats', {})).length > 0;
     var btn = $('#resume-btn');
@@ -1796,7 +1818,7 @@
     if (saved) {
       var opp = saved.players[1].type === 'ai' ? saved.players[1] : saved.players[2];
       btn.innerHTML = icon('play') + '<span></span>';
-      btn.lastChild.textContent = t('resume', saved.mode, opp.ai ? aiName(opp.ai) : '', ((saved.state && saved.state.ply) + 1));
+      btn.lastChild.textContent = t('resume', saved.mode, opp.ai ? aiName(opp.ai) : '', saved.state.ply + 1);
     }
   }
 
@@ -1839,13 +1861,15 @@
   /* ---------------------------------------------------- Confirmation */
   // Fenetre de confirmation aux couleurs de l'app (<dialog>) ; confirm() du
   // navigateur si <dialog> n'existe pas. Echap ou Annuler : rien ne se passe.
+  // Sans « then » : simple message (un seul bouton).
   function ask(text, okLabel, then) {
     var d = $('#ask-dialog');
-    if (!d || typeof d.showModal !== 'function') { if (window.confirm(text)) then(); return; }
+    if (!d || typeof d.showModal !== 'function') { if (!then) window.alert(text); else if (window.confirm(text)) then(); return; }
     $('#ask-text').textContent = text;
     $('#ask-ok').textContent = okLabel;
+    $('#ask-cancel').hidden = !then;
     d.returnValue = '';
-    d.onclose = function () { if (d.returnValue === 'ok') then(); };
+    d.onclose = function () { if (then && d.returnValue === 'ok') then(); };
     d.showModal();
   }
   $('#ask-ok').addEventListener('click', function () { $('#ask-dialog').close('ok'); });
@@ -1865,7 +1889,7 @@
   if (wideMq.addEventListener) wideMq.addEventListener('change', syncLog);
 
   $('#start-btn').addEventListener('click', function () {
-    if (E.store.load('game', null)) ask(t('confirmNew'), t('askNew'), newGame);
+    if (loadSavedGame()) ask(t('confirmNew'), t('askNew'), newGame);
     else newGame();
   });
   $('#resume-btn').addEventListener('click', resumeGame);
@@ -1896,10 +1920,12 @@
   E.screens.show('screen-home');
   // Partie recue par lien (?g=...) : ouverte dans « Revoir la partie ». L'adresse
   // est nettoyee (un rechargement ramene a l'accueil, pas a la partie).
-  var shared = sharedFromUrl();
-  if (shared) {
+  // Lien abime : adresse nettoyee aussi, et un message plutot qu'un silence.
+  if (/[?&][gp]=/.test(location.search)) {
+    var shared = sharedFromUrl();
     try { history.replaceState(history.state, '', location.pathname + location.search.replace(/[?&](g|p)=[^&]*/g, '').replace(/^&/, '?')); } catch (e) { /* ignore */ }
-    openShared(shared);
+    if (shared) openShared(shared);
+    else ask(t('sharedBad'), 'OK', null);
   }
   document.documentElement.classList.remove('booting');     // pret : on affiche (voir index.html)
 })();

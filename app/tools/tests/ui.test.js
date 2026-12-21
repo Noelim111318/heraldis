@@ -291,8 +291,8 @@ test('defis : les reussites des versions precedentes (rangs) sont reprises', { s
   await p.evaluate(() => localStorage.setItem('heraldis:puzzles', JSON.stringify({ solved: [0, 9] })));
   await p.click('#puzzles-btn');
   // rang 9 (ancien 10e defi, gagnant en 3) = id 10
-  const solved = await p.$$eval('.puzzle-grid .puzzle-item.is-solved span:first-child', (l) => l.map((e) => e.textContent));
-  const want = await p.evaluate(() => [1, 10].map((id) => 'Défi ' + (window.HeraldisPuzzles.list.findIndex((d) => d.id === id) + 1)));
+  const solved = await p.$$eval('.puzzle-grid .puzzle-item.is-solved', (l) => l.map((e) => e.getAttribute('aria-label')));
+  const want = await p.evaluate(() => [1, 10].map((id) => 'Défi ' + (window.HeraldisPuzzles.list.findIndex((d) => d.id === id) + 1) + ', réussi'));
   assert.deepStrictEqual(solved, want);
   assert.deepStrictEqual(errors, []);
 });
@@ -617,5 +617,52 @@ test('defi suivant : saute les defis deja reussis', { skip: SKIP, timeout: 60000
   }
   await p.click('#pz-next');
   assert.match(await p.textContent('#tuto-step'), /^Défi 4 \//, 'defis 2 et 3 deja reussis : on passe au 4');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('progression : une victoire avec Conseil ne valide pas le niveau (anciennes victoires gardees)', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'ai', ai: 'mcts', level: 'facile', side: '1', tutoSeen: true });
+  await p.evaluate(() => {
+    // victoire d'avant v1.18.0 (sans champ v) contre le Chevalier moyen : reste « battu »
+    localStorage.setItem('heraldis:stats', JSON.stringify({ 'ai:mcts:moyen': { w: 1, l: 0, d: 0 } }));
+    const G = window.HeraldisGame, s = G.newGame(), history = [];
+    [12, 0, 13, 1, 14, 2].forEach((m) => { history.push({ state: G.toJSON(s), move: m, text: '' }); G.play(s, m); });
+    localStorage.setItem('heraldis:game', JSON.stringify({
+      mode: 'ai', players: { 1: { type: 'human' }, 2: { type: 'ai', ai: 'mcts', level: 'facile' } },
+      state: G.toJSON(s), history,
+    }));
+  });
+  await p.reload();
+  await p.click('#resume-btn');
+  await p.click('#hint-btn');
+  await p.waitForSelector('#board .cell.is-hint', { timeout: 20000 });
+  await p.click('#board .cell[data-i="11"]', { force: true });
+  await p.waitForSelector('#result:not([hidden])');
+  assert.match(await p.textContent('#result-note'), /Victoire avec Conseil : gagnez sans Conseil pour valider ce niveau\./);
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem('heraldis:stats')));
+  assert.deepStrictEqual(st['ai:mcts:facile'], { w: 1, l: 0, d: 0, v: 0 }, 'victoire comptee, niveau non valide');
+  await p.click('#home-btn');
+  await p.waitForSelector('#screen-home.active');
+  assert.strictEqual(await p.textContent('#opp-beaten'), '✓ 1/3', 'seul le niveau moyen (ancienne victoire) est valide');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('robustesse : lien de partie abime (message, adresse nettoyee) et partie enregistree abimee', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  await p.goto(url + '?g=zz&p=h~h');
+  await p.waitForSelector('#ask-dialog[open]');
+  assert.match(await p.textContent('#ask-text'), /lien de partie est incomplet ou abîmé/);
+  assert.strictEqual(await p.isVisible('#ask-cancel'), false, 'un seul bouton');
+  assert.strictEqual(await p.evaluate(() => location.search), '', 'adresse nettoyee');
+  await p.click('#ask-ok');
+  await p.waitForFunction(() => !document.querySelector('#ask-dialog').open);
+  assert.strictEqual(await p.evaluate(() => document.querySelector('.screen.active').id), 'screen-home');
+  // enregistrement d'une partie abime : ignore, pas de « Reprendre », pas d'erreur
+  await p.evaluate(() => localStorage.setItem('heraldis:game', JSON.stringify({ mode: 'ai', state: null, players: {} })));
+  await p.reload();
+  assert.strictEqual(await p.isVisible('#resume-btn'), false);
+  await p.click('#start-btn');
+  await p.waitForSelector('#screen-play.active');
+  assert.strictEqual(await p.isVisible('#ask-dialog'), false, 'pas de confirmation pour une partie illisible');
   assert.deepStrictEqual(errors, []);
 });

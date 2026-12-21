@@ -754,4 +754,27 @@ body:not(.home-active) .gear-btn { display: none; }
   font: inherit; color: var(--gold); text-decoration: underline; text-underline-offset: 2px;
 }
 .legend-rules .ico { width: 1.15em; height: 1.15em; }
+.legend-rules { position: relative; }
+.legend-rules::after { content: ''; position: absolute; inset: -12px -8px; }   /* zone tactile ~44 px, sans changer la mise en page */
 .legend-rules:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ------------------------------------------------ Defis : grille de cases numerotees */
+/* 6 colonnes (4 sur tres petit ecran) : 24 et 12 defis par section, lignes toujours pleines */
+.puzzle-grid { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 359px) { .puzzle-grid { grid-template-columns: repeat(4, 1fr); } }
+.puzzle-grid .puzzle-tile {
+  position: relative; justify-content: center; padding: 0; height: 52px;
+  font-size: 1.1rem; font-variant-numeric: tabular-nums; text-align: center;
+}
+.puzzle-tile.is-solved { color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--bg)); }
+.puzzle-tile.is-solved::after {
+  content: '✓'; position: absolute; top: 2px; right: 6px; font-size: 0.72rem; color: var(--gold);
+}
+
+/* Tres petit ecran : « Fermer » de Revoir en icone seule (le texte reste lu) */
+@media (max-width: 359px) {
+  .replay-row .rp-close { flex: 1 1 0; }
+  .replay-row .rp-close span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
