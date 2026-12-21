@@ -56,6 +56,8 @@
     pzSection: function (k) { return 'Gagner en ' + k + ' coups'; },
     pzDaily: function (n, k) { return 'Défi du jour · n° ' + n + ' · gagner en ' + k; },
     pzSolvedMark: 'réussi',
+    pzStreak: function (n) { return 'Série : ' + n + (n > 1 ? ' jours' : ' jour'); },
+    pzStreakNow: function (n) { return n > 1 ? 'Défi du jour réussi ' + n + ' jours d\'affilée !' : 'Défi du jour réussi !'; },
     pzStep: function (n, total) { return 'Défi ' + n + ' / ' + total; },
     pzGoal: function (side, k) { return side + ' joue et gagne en ' + k + ' coups, quoi que fasse l\'adversaire. Trouvez le coup !'; },
     pzGood: function (left) { return 'Bien joué ! L\'adversaire s\'est défendu. ' + (left === 1 ? 'Un coup pour gagner.' : 'Encore ' + left + ' coups pour gagner.'); },
@@ -93,6 +95,8 @@
         '. Jouer ' + at + " l'évitait.";
     },
     rvEnd: function (side) { return 'Victoire de ' + side + '.'; },
+    rvYouWin: 'Vous gagnez la partie.',
+    rvWins: function (name) { return name + ' gagne la partie.'; },
     share: 'Partager',
     shareText: 'Une partie de Heraldis, à revoir coup par coup.',
     shareCopied: 'Lien de la partie copié.',
@@ -213,9 +217,13 @@
     hintPlace: function (at) { return 'Conseil : poser en ' + at + '.'; },
     oddsAria: function (a, b) { return 'Chances de victoire : Clair ' + a + ', Foncé ' + b; },
     confirmNew: 'Abandonner la partie en cours et en commencer une nouvelle ?',
+    cancel: 'Annuler',
+    askNew: 'Nouvelle partie',
+    askClear: 'Effacer',
+    askReset: 'Réinitialiser',
     resume: function (mode, opp, n) {
       var m = mode === 'duo' ? 'à deux' : mode === 'demo' ? 'IA contre IA' : 'contre ' + (opp || "l'IA");
-      return 'Reprendre la partie ' + m + ' (coup ' + n + ')';
+      return 'Reprendre la partie ' + m + ' (coup\u00a0' + n + ')';      // espace insecable : « (coup 9) » d'un seul tenant
     },
 
     // ---- IA (ligne d'information sous le plateau)
@@ -235,12 +243,22 @@
 
     // ---- Statistiques
     statsEmpty: "Aucune partie terminée pour l'instant.",
+    statsPlay: 'Jouer une partie',
+    statsTuto: 'Faire le tutoriel',
+    gamesTitle: 'Dernières parties',
+    gamesHint: "Touchez une partie pour la revoir, avec l'analyse des coups.",
+    gameWin: function (opp) { return 'Victoire contre ' + opp; },
+    gameLoss: function (opp) { return 'Défaite contre ' + opp; },
+    gameDraw: function (opp) { return 'Nulle contre ' + opp; },
+    gameDuoWin: function (side) { return 'À deux · victoire de ' + side; },
+    gameDuoDraw: 'À deux · partie nulle',
+    gameMeta: function (date, n) { return date + ' · ' + n + ' coups'; },
     statsVsAi: "Contre l'ordinateur",
     statsHeadAi: ['Adversaire', 'Parties', 'V', 'D', 'N', '% V'],
     statsDuo: 'À deux',
     statsHeadDuo: ['', 'Parties', 'Clair', 'Foncé', 'Nulles'],
     statsTotal: 'Total',
-    confirmStats: 'Effacer toutes les statistiques ?',
+    confirmStats: 'Effacer toutes les statistiques et les dernières parties ?',
     confirmPuzzles: 'Réinitialiser les défis ? Tous redeviendront à faire.',
 
     // ---- Donnees du jeu (noms affiches ; les identifiants restent dans data.js)
@@ -300,6 +318,8 @@
     pzSection: function (k) { return 'Win in ' + k + ' moves'; },
     pzDaily: function (n, k) { return 'Daily puzzle · no. ' + n + ' · win in ' + k; },
     pzSolvedMark: 'solved',
+    pzStreak: function (n) { return 'Streak: ' + n + (n > 1 ? ' days' : ' day'); },
+    pzStreakNow: function (n) { return n > 1 ? 'Daily puzzle solved ' + n + ' days in a row!' : 'Daily puzzle solved!'; },
     pzStep: function (n, total) { return 'Puzzle ' + n + ' of ' + total; },
     pzGoal: function (side, k) { return side + ' to play and win in ' + k + ' moves, whatever the opponent does. Find the move!'; },
     pzGood: function (left) { return 'Well played! Your opponent defended. ' + (left === 1 ? 'One move to win.' : left + ' more moves to win.'); },
@@ -327,7 +347,7 @@
     rvBestShort: 'good move',
     rvBrilliant: function (who, opp, k) { return 'Brilliant! ' + who + ' finds the only move that forces a win in ' + k + ' moves.'; },
     rvBest: function (who, opp, k) { return 'Good move: ' + who + ' forces a win in ' + k + ' moves.'; },
-    rvOnly: function (who, opp) { return 'Only move! Anything else let ' + opp + ' force a win.'; },
+    rvOnly: function (who, opp) { return 'Only move! Any other move would have let ' + opp + ' force a win.'; },
     rvMissed: function (who, opp, k, at) {
       return 'Missed win: ' + who + (k === 1 ? ' could have won at once on ' + at + '.'
         : ' could force a win in ' + k + ' moves, starting with ' + at + '.');
@@ -337,6 +357,8 @@
         '. Playing ' + at + ' avoided it.';
     },
     rvEnd: function (side) { return side + ' wins.'; },
+    rvYouWin: 'You win the game.',
+    rvWins: function (name) { return name + ' wins the game.'; },
     share: 'Share',
     shareText: 'A game of Heraldis, to replay move by move.',
     shareCopied: 'Game link copied.',
@@ -455,9 +477,13 @@
     hintPlace: function (at) { return 'Hint: play on ' + at + '.'; },
     oddsAria: function (a, b) { return 'Winning chances: Light ' + a + ', Dark ' + b; },
     confirmNew: 'Abandon the current game and start a new one?',
+    cancel: 'Cancel',
+    askNew: 'New game',
+    askClear: 'Clear',
+    askReset: 'Reset',
     resume: function (mode, opp, n) {
       var m = mode === 'duo' ? 'two-player game' : mode === 'demo' ? 'AI vs AI game' : 'game vs ' + (opp || 'the computer');
-      return 'Resume ' + m + ' (move ' + n + ')';
+      return 'Resume ' + m + ' (move\u00a0' + n + ')';
     },
 
     aiForced: 'forced move',
@@ -474,12 +500,22 @@
     pct: function (n) { return n + '%'; },
 
     statsEmpty: 'No finished games yet.',
+    statsPlay: 'Play a game',
+    statsTuto: 'Take the tutorial',
+    gamesTitle: 'Recent games',
+    gamesHint: 'Tap a game to replay it, with the move analysis.',
+    gameWin: function (opp) { return 'Win against ' + opp; },
+    gameLoss: function (opp) { return 'Loss against ' + opp; },
+    gameDraw: function (opp) { return 'Draw against ' + opp; },
+    gameDuoWin: function (side) { return '2 players · ' + side + ' wins'; },
+    gameDuoDraw: '2 players · draw',
+    gameMeta: function (date, n) { return date + ' · ' + n + ' moves'; },
     statsVsAi: 'Against the computer',
     statsHeadAi: ['Opponent', 'Games', 'W', 'L', 'D', 'Win %'],
     statsDuo: 'Two players',
     statsHeadDuo: ['', 'Games', 'Light', 'Dark', 'Draws'],
     statsTotal: 'Total',
-    confirmStats: 'Clear all statistics?',
+    confirmStats: 'Clear all statistics and recent games?',
     confirmPuzzles: 'Reset the puzzles? All of them will be unsolved again.',
 
     houses: ['Wolf', 'Eagle', 'Bear', 'Stag', 'Boar'],

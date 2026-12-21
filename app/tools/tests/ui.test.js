@@ -497,9 +497,125 @@ test('defis : reinitialiser efface les reussites, et rien d\'autre', { skip: SKI
   await p.waitForSelector('#screen-puzzles.active');
   const solved = () => p.$$eval('#puzzle-list .is-solved', (l) => l.length);
   assert.ok(await solved() >= 2);
-  await p.click('#puzzles-reset-btn');                   // confirmation acceptee (newPage)
+  await p.click('#puzzles-reset-btn');
+  await p.click('#ask-ok');                               // confirmation (fenetre de l'app)
+  await p.waitForFunction(() => !localStorage.getItem('heraldis:puzzles'));   // l'evenement close est asynchrone
   assert.strictEqual(await solved(), 0);
   assert.strictEqual(await p.evaluate(() => localStorage.getItem('heraldis:puzzles')), null);
   assert.ok(await p.evaluate(() => localStorage.getItem('heraldis:stats')), 'statistiques gardees');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('defi du jour : la serie continue d\'un jour a l\'autre', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  await p.evaluate(() => {
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    const y = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    localStorage.setItem('heraldis:puzzles', JSON.stringify({ done: [], daily: { last: y, streak: 2 } }));
+  });
+  await p.click('#puzzles-btn');
+  assert.strictEqual(await p.textContent('.puzzle-item--daily .puzzle-streak'), 'Série : 2 jours');
+  await p.click('.puzzle-item--daily');
+  for (let k = 0; k < 4 && !(await p.isVisible('#pz-next')); k++) {
+    await p.waitForFunction(() => !document.querySelector('#pz-hint').disabled && document.querySelector('#board .cell.is-playable'), null, { timeout: 15000 });
+    await p.click('#pz-hint');
+    const i = await p.$eval('#board .cell.is-hint', (c) => c.dataset.i);
+    await p.click(`#board .cell[data-i="${i}"]`, { force: true });
+    await p.waitForTimeout(900);
+  }
+  assert.match(await p.textContent('#tuto-text'), /Défi du jour réussi 3 jours d'affilée/);
+  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('heraldis:puzzles')).daily.streak), 3);
+  assert.deepStrictEqual(errors, []);
+});
+
+test('dernieres parties : gardees dans Statistiques, revues avec l\'analyse', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'ai', ai: 'mcts', level: 'facile', side: '1', tutoSeen: true });
+  // statistiques vides : de quoi commencer
+  await p.click('#stats-btn');
+  assert.strictEqual(await p.$$eval('.stats-empty-actions .btn', (l) => l.length), 2);
+  await p.click('.stats-empty-actions .btn--primary');
+  await p.waitForSelector('#screen-home.active');
+  // une partie gagnee contre le Chevalier (Clair aligne au coup 7)
+  await p.evaluate(() => {
+    const G = window.HeraldisGame, s = G.newGame(), history = [];
+    [12, 0, 13, 1, 14, 2].forEach((m) => { history.push({ state: G.toJSON(s), move: m, text: '' }); G.play(s, m); });
+    localStorage.setItem('heraldis:game', JSON.stringify({
+      mode: 'ai', players: { 1: { type: 'human' }, 2: { type: 'ai', ai: 'mcts', level: 'facile' } },
+      state: G.toJSON(s), history,
+    }));
+  });
+  await p.reload();
+  await p.click('#resume-btn');
+  await p.click('#board .cell[data-i="11"]', { force: true });
+  await p.waitForSelector('#result:not([hidden])');
+  await p.click('#home-btn');
+  await p.waitForSelector('#screen-home.active');
+  await p.click('#stats-btn');
+  assert.strictEqual(await p.$$eval('.game-item', (l) => l.length), 1);
+  assert.strictEqual(await p.textContent('.game-item .game-title'), 'Victoire contre Le Chevalier (facile)');
+  assert.match(await p.textContent('.game-item .game-meta'), /· 7 coups$/);
+  await p.click('.game-item');
+  await p.waitForSelector('#replay:not([hidden])');
+  assert.strictEqual(await p.textContent('#name-1'), 'Vous');
+  assert.match(await p.textContent('#status'), /^Coup 7 \/ 7/);
+  assert.ok(await p.isVisible('#rp-share'), 'partage possible');
+  assert.match(await p.textContent('#rp-note'), /^Vous gagnez la partie\./);
+  await p.click('#rp-close');
+  await p.waitForSelector('#screen-stats.active');            // retour a la liste
+  // effacer les statistiques efface aussi les dernieres parties
+  await p.click('#stats-reset-btn');
+  assert.match(await p.textContent('#ask-text'), /dernières parties/);
+  await p.click('#ask-ok');
+  await p.waitForFunction(() => !localStorage.getItem('heraldis:games'));
+  assert.deepStrictEqual(errors, []);
+});
+
+test('nouvelle partie pendant une partie en cours : confirmation dans l\'app, Annuler garde la partie', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo', tutoSeen: true });
+  await p.click('#start-btn');
+  await p.click('#board .cell[data-i="12"]', { force: true });
+  await p.click('#quit-btn');
+  await p.waitForSelector('#screen-home.active');
+  const saved = await p.evaluate(() => localStorage.getItem('heraldis:game'));
+  await p.click('#start-btn');
+  assert.ok(await p.isVisible('#ask-dialog'));
+  assert.strictEqual(await p.textContent('#ask-ok'), 'Nouvelle partie');
+  await p.click('#ask-cancel');
+  await p.waitForFunction(() => !document.querySelector('#ask-dialog').open);
+  assert.ok(await p.isVisible('#screen-home'), 'on reste sur l\'accueil');
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('heraldis:game')), saved, 'partie gardee');
+  await p.click('#start-btn');
+  await p.click('#ask-ok');
+  await p.waitForSelector('#screen-play.active');
+  assert.strictEqual(await p.$$eval('#board .piece', (l) => l.length), 0, 'nouvelle partie');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('regles en pleine partie : Retour ramene a la partie, intacte', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ mode: 'duo', tutoSeen: true });
+  await p.click('#start-btn');
+  await p.click('#board .cell[data-i="12"]', { force: true });
+  await p.click('#play-rules-btn');
+  await p.waitForSelector('#screen-rules.active');
+  await p.click('#rules-back-btn');
+  await p.waitForSelector('#screen-play.active');
+  assert.strictEqual(await p.$$eval('#board .piece', (l) => l.length), 1, 'le coup joue est toujours la');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('defi suivant : saute les defis deja reussis', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  await p.evaluate(() => localStorage.setItem('heraldis:puzzles', JSON.stringify({ done: window.HeraldisPuzzles.list.slice(1, 3).map((d) => d.id) })));
+  await p.click('#puzzles-btn');
+  await p.click('#puzzle-list .puzzle-grid .puzzle-item >> nth=0');
+  for (let k = 0; k < 3 && !(await p.isVisible('#pz-next')); k++) {
+    await p.waitForFunction(() => !document.querySelector('#pz-hint').disabled && document.querySelector('#board .cell.is-playable'), null, { timeout: 10000 });
+    await p.click('#pz-hint');
+    const i = await p.$eval('#board .cell.is-hint', (c) => c.dataset.i);
+    await p.click(`#board .cell[data-i="${i}"]`, { force: true });
+    await p.waitForTimeout(900);
+  }
+  await p.click('#pz-next');
+  assert.match(await p.textContent('#tuto-step'), /^Défi 4 \//, 'defis 2 et 3 deja reussis : on passe au 4');
   assert.deepStrictEqual(errors, []);
 });

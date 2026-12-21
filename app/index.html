@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Le plateau de Heraldis : 25 cases colorées et des palets en bois">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="app-version" content="v1.16.0">
+  <meta name="app-version" content="v1.17.0">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0D19">
   <meta name="mobile-web-app-capable" content="yes">
@@ -221,7 +221,6 @@
   </div>
 
   <div class="header">
-    <div class="version-badge" id="app-version">v1.16.0</div>
     <div class="lang-switch" role="group" aria-label="Langue" data-i18n-attr="aria-label:langGroup">
       <button type="button" data-set-lang="fr" lang="fr" aria-label="FR (Français)">FR</button><button type="button" data-set-lang="en" lang="en" aria-label="EN (English)">EN</button>
     </div>
@@ -303,6 +302,7 @@
 
     <div class="home-footer">
       <button class="diag-link" id="about-btn" type="button" data-i18n="about">À propos</button>
+      <span class="home-version" id="app-version">v1.17.0</span>
     </div>
   </div>
 
@@ -418,6 +418,7 @@
     <div class="replay" id="replay" hidden>
       <p class="rp-note" id="rp-note" aria-live="polite" hidden></p>
       <div class="rp-keys" id="rp-keys"></div>
+      <p class="rp-share" id="rp-share-row" hidden><button class="link-btn" id="rp-share" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="share">Partager</span></button></p>
       <div class="replay-row">
         <button class="btn btn--soft" id="rp-first" type="button" aria-label="Début" data-i18n-attr="aria-label:rpFirst"><svg class="ico" aria-hidden="true"><use href="#i-first"/></svg></button>
         <button class="btn btn--soft" id="rp-prev" type="button" aria-label="Coup précédent" data-i18n-attr="aria-label:rpPrev"><svg class="ico" aria-hidden="true"><use href="#i-prev"/></svg></button>
@@ -441,6 +442,7 @@
       <span data-pref="captures"><i class="lg lg--cap"></i> <span data-i18n="lgCap">Capturable</span></span>
       <span data-pref="lastMove captures"><i class="lg lg--both"></i> <span data-i18n="lgBoth">Dernier coup capturable</span></span>
       <span data-pref="truce"><svg class="ico ico--flag" aria-hidden="true"><use href="#i-flag"/></svg> <span data-i18n="truce">Trêve</span></span>
+      <button class="legend-rules" id="play-rules-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="rules">Règles</span></button>
     </div>
 
     <details class="log">
@@ -532,8 +534,9 @@
         <li>L'option « Chances de victoire » affiche une barre qui estime les chances de chaque joueur (calculée par l'ordinateur après chaque coup).</li>
         <li>Côté plateau, vous pouvez jouer avec des palets ou des pions tournés, et afficher les emblèmes des Maisons sur les cases.</li>
         <li>« Conseil » demande au Grand Maître le coup qu'il jouerait à votre place.</li>
-        <li>« Défis » propose des positions à gagner en 2, 3 ou 4 coups, quoi que fasse l'adversaire, et un défi du jour.</li>
-        <li>En fin de partie, « Revoir la partie » la rejoue coup par coup et signale les erreurs (calcul exact sur 2 coups d'avance) ; « Partager » envoie un lien vers la partie.</li>
+        <li>« Défis » propose des positions à gagner en 2, 3 ou 4 coups, quoi que fasse l'adversaire, et un défi du jour (réussi plusieurs jours d'affilée, il forme une série).</li>
+        <li>En fin de partie, « Revoir la partie » la rejoue coup par coup et note les coups qui comptent : brillants (!!), seuls coups (!), erreurs (?), victoires manquées (?!) (calcul exact sur 2 coups d'avance) ; « Partager » envoie un lien vers la partie.</li>
+        <li>Les Statistiques gardent les 20 dernières parties, à revoir ou à partager.</li>
         <li>Le plateau se joue aussi au clavier : flèches pour choisir la case, Entrée pour jouer.</li>
       </ul>
       </div>
@@ -582,8 +585,9 @@
         <li>The “Winning chances” option shows a bar estimating each player's chances (computed by the computer after each move).</li>
         <li>For the board, you can play with discs or turned pawns, and show the House emblems on the cells.</li>
         <li>“Hint” asks the Grand Master which move it would play in your place.</li>
-        <li>“Puzzles” offers positions to win in 2, 3 or 4 moves, whatever the opponent does, and a daily puzzle.</li>
-        <li>After a game, “Review the game” replays it move by move and points out mistakes (exact calculation, 2 moves ahead); “Share” sends a link to the game.</li>
+        <li>“Puzzles” offers positions to win in 2, 3 or 4 moves, whatever the opponent does, and a daily puzzle (solved several days in a row, it builds a streak).</li>
+        <li>After a game, “Review the game” replays it move by move and marks the moves that matter: brilliant (!!), only moves (!), mistakes (?), missed wins (?!) (exact calculation, 2 moves ahead); “Share” sends a link to the game.</li>
+        <li>The Statistics keep your last 20 games, to review or share.</li>
         <li>The board can also be played with the keyboard: arrow keys to pick a cell, Enter to play.</li>
       </ul>
       </div>
@@ -652,6 +656,17 @@
     </div>
   </div>
 </main>
+
+<!-- Confirmation (nouvelle partie, effacer) : voir ask() dans app.js -->
+<dialog class="ask" id="ask-dialog" aria-labelledby="ask-text">
+  <div class="ask-box">
+    <p class="ask-text" id="ask-text"></p>
+    <div class="ask-actions">
+      <button class="btn btn--soft" id="ask-cancel" type="button" data-i18n="cancel">Annuler</button>
+      <button class="btn btn--primary" id="ask-ok" type="button">OK</button>
+    </div>
+  </div>
+</dialog>
 
 <script src="data.js"></script>
 <script src="i18n.js"></script>

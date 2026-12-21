@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.16.0';
+  var APP_VERSION = 'v1.17.0';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -207,6 +207,8 @@
       return { name: aiName(pl.ai), sub: both ? sideName(p) + (lv ? ' · ' + lv : '') : lv };
     }
     if (game.mode === 'duo') return { name: sideName(p), sub: t('playerN', p) };
+    if (game.mode === 'shared' && game.origin === 'duo') return { name: sideName(p), sub: t('playerN', p) };
+    if (game.mode === 'shared' && game.human === p) return { name: t('you'), sub: sideName(p) };   // « Mes parties »
     if (game.mode === 'shared') return { name: sideName(p), sub: t('player') };    // partie recue par lien
     return { name: t('you'), sub: sideName(p) };
   }
@@ -407,7 +409,7 @@
     }
     $('#result-note').textContent = note;
     $('#result-note').hidden = !note;
-    if (!game.counted) { recordStats(w); game.counted = true; }
+    if (!game.counted) { recordStats(w); recordGame(w); game.counted = true; }
     renderActions();
   }
 
@@ -810,6 +812,7 @@
       $('#rp-note').textContent = note;
       $('#rp-note').hidden = !note;
       Replay.keys();
+      $('#rp-share-row').hidden = !game.origin;              // partie des Statistiques : on peut la partager
       $('#rp-first').disabled = $('#rp-prev').disabled = r === 0;
       $('#rp-next').disabled = $('#rp-last').disabled = r === n;
       var playing = !!Replay.timer;
@@ -875,7 +878,9 @@
   function endText() {
     var w = game.state.winner;
     if (!w) return '';
-    return w === G.DRAW ? t('drawFull') : t('rvEnd', sideName(w));
+    if (w === G.DRAW) return t('drawFull');
+    if (game.mode === 'shared' && game.origin === 'ai') return w === game.human ? t('rvYouWin') : t('rvWins', playerInfo(w).name);
+    return t('rvEnd', sideName(w));
   }
   $('#review-btn').addEventListener('click', function () { Replay.open(); });
   $('#rp-first').addEventListener('click', function () { Replay.go(0); });
@@ -911,7 +916,12 @@
     var q = location.search;
     var g = (q.match(/[?&]g=([a-z]{1,400})(?:&|$)/) || [])[1];
     if (!g) return null;
-    var codes = ((q.match(/[?&]p=([a-z.~-]{1,60})(?:&|$)/) || [])[1] || 'h~h').split('~');
+    return gameFromCodes(g, (q.match(/[?&]p=([a-z.~-]{1,60})(?:&|$)/) || [])[1] || 'h~h');
+  }
+  // Partie terminee rejouee a partir de ses codes (lien partage, ou « Mes parties »),
+  // ouverte dans « Revoir la partie » ; null si un coup est illegal.
+  function gameFromCodes(g, pcodes) {
+    var codes = pcodes.split('~');
     var players = {};
     [1, 2].forEach(function (p) {
       var c = (codes[p - 1] || 'h').split('.'), a = c[0] !== 'h' && D.ais.filter(function (x) { return x.id === c[0]; })[0];
@@ -937,6 +947,7 @@
     $('#odds').hidden = true;
     showPlay();
   }
+  $('#rp-share').addEventListener('click', function () { $('#share-btn').click(); });
   $('#share-btn').addEventListener('click', function () {
     if (!game || !game.over) return;
     var url = shareUrl();
@@ -971,7 +982,11 @@
       if (!game) { E.screens.show('screen-home'); return; }
       if (game.mode === 'tuto') Tuto.show();
       else if (game.mode === 'puzzle') Puzzle.show();
-      else if (game.mode === 'shared') { if (game.replay == null) { Replay.open(0); Replay.play(); } else Replay.show(); }
+      else if (game.mode === 'shared') {
+        if (game.replay != null) Replay.show();
+        else if (game.origin) Replay.open();                 // « Mes parties » : la fin et ses moments cles
+        else { Replay.open(0); Replay.play(); }               // lien recu : lecture depuis le debut
+      }
       else if (game.over) render(); else startTurn();
       return;
     }
@@ -1239,9 +1254,26 @@
   }
   function isSolved(n) { return solvedIds().indexOf(PZ.list[n].id) !== -1; }
   function markSolved(n) {
-    var ids = solvedIds();
+    var ids = solvedIds(), st = E.store.load('puzzles', {});
     if (ids.indexOf(PZ.list[n].id) === -1) ids.push(PZ.list[n].id);
-    E.store.save('puzzles', { done: ids });
+    var out = { done: ids };
+    if (st.daily) out.daily = st.daily;
+    // defi du jour reussi : la serie continue si le precedent date d'hier
+    if (n === dailyPuzzle() && (!st.daily || st.daily.last !== dayKey(0))) {
+      out.daily = { last: dayKey(0), streak: st.daily && st.daily.last === dayKey(-1) ? (st.daily.streak || 0) + 1 : 1 };
+    }
+    E.store.save('puzzles', out);
+  }
+  // Jour local « 2026-12-21 » (decalage en jours : -1 = hier).
+  function dayKey(offset) {
+    var d = new Date();
+    d.setDate(d.getDate() + offset);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  // Serie en cours : jours d'affilee avec le defi du jour reussi (0 si rompue).
+  function dailyStreak() {
+    var dl = E.store.load('puzzles', {}).daily;
+    return dl && (dl.last === dayKey(0) || dl.last === dayKey(-1)) ? dl.streak || 0 : 0;
   }
   // Defi du jour : change a minuit (heure locale), parcourt toute la liste.
   function dailyPuzzle() {
@@ -1269,6 +1301,13 @@
     box.textContent = '';
     var day = puzzleButton(dailyPuzzle(), t('pzDaily', dailyPuzzle() + 1, PZ.list[dailyPuzzle()].k));
     day.classList.add('puzzle-item--daily');
+    var streak = dailyStreak();
+    if (streak) {
+      var sk = document.createElement('span');
+      sk.className = 'puzzle-streak';
+      sk.textContent = t('pzStreak', streak);
+      day.appendChild(sk);
+    }
     box.appendChild(day);
     // une section par difficulte (gagner en 2, en 3...), avec la progression
     var ks = [];
@@ -1345,7 +1384,7 @@
         if (s.winner === Puzzle.side) {
           Puzzle.solved = true;
           markSolved(Puzzle.n);
-          Puzzle.msg = t('pzSolved');
+          Puzzle.msg = t('pzSolved') + (Puzzle.n === dailyPuzzle() ? ' ' + t('pzStreakNow', dailyStreak()) : '');
           pid('player', Puzzle.side).classList.add('is-winner');
           E.sound.feedback(true); E.haptic('success');
         }
@@ -1387,16 +1426,27 @@
   };
   $('#pz-hint').addEventListener('click', Puzzle.hint);
   $('#pz-list').addEventListener('click', Puzzle.list);
+  // « Defi suivant » : le prochain defi pas encore reussi (en reprenant au debut
+  // de la liste) ; tous reussis : retour a la liste.
+  function nextPuzzle(n) {
+    for (var i = 1; i < PZ.list.length; i++) {
+      var m = (n + i) % PZ.list.length;
+      if (!isSolved(m)) return m;
+    }
+    return -1;
+  }
   $('#pz-next').addEventListener('click', function () {
-    if (Puzzle.n + 1 < PZ.list.length) Puzzle.start(Puzzle.n + 1); else Puzzle.list();
+    var m = nextPuzzle(Puzzle.n);
+    if (m === -1) Puzzle.list(); else Puzzle.start(m);
   });
   $('#puzzles-btn').addEventListener('click', function () { renderPuzzleList(); E.screens.show('screen-puzzles', { push: true }); });
   $('#puzzles-back-btn').addEventListener('click', goHome);
   // Defis reussis : effaces seuls (statistiques, reglages et partie en cours gardes).
   $('#puzzles-reset-btn').addEventListener('click', function () {
-    if (!window.confirm(t('confirmPuzzles'))) return;
-    E.store.remove('puzzles');
-    renderPuzzleList();
+    ask(t('confirmPuzzles'), t('askReset'), function () {
+      E.store.remove('puzzles');
+      renderPuzzleList();
+    });
   });
 
   /* ---------------------------------------------------------- Progression */
@@ -1456,16 +1506,84 @@
     E.store.save('stats', st);
   }
 
+  // « Mes parties » : les GAMES_KEEP dernieres parties terminees (contre l'IA, a
+  // deux), sous la forme compacte des liens partages : coups en lettres, joueurs.
+  var GAMES_KEEP = 20;
+  function recordGame(w) {
+    if (game.mode !== 'ai' && game.mode !== 'duo') return;
+    var list = E.store.load('games', []);
+    list.unshift({
+      t: Date.now(), m: game.mode, w: w,
+      g: game.history.map(function (h) { return MOVE_CHARS.charAt(h.move); }).join(''),
+      p: playerCode(game.players[1]) + '~' + playerCode(game.players[2]),
+      h: game.mode === 'ai' ? (game.players[1].type === 'human' ? 1 : 2) : 0,
+    });
+    E.store.save('games', list.slice(0, GAMES_KEEP));
+  }
+  function gameTitle(e) {
+    if (e.m === 'duo') return e.w === G.DRAW ? t('gameDuoDraw') : t('gameDuoWin', sideName(e.w));
+    var opp = gameFromCodes('', e.p).players[3 - e.h];
+    var who = aiShort(opp.ai, opp.level);
+    return t(e.w === G.DRAW ? 'gameDraw' : e.w === e.h ? 'gameWin' : 'gameLoss', who);
+  }
+  function openSavedGame(e) {
+    var g = gameFromCodes(e.g, e.p);
+    if (!g) return;
+    g.origin = e.m; g.human = e.h;
+    openShared(g);
+  }
+  function renderGames(body) {
+    var list = E.store.load('games', []);
+    if (!list.length) return;
+    var h = document.createElement('h3');
+    h.className = 'h-small games-head';
+    h.textContent = t('gamesTitle');
+    body.appendChild(h);
+    var hint = document.createElement('p');
+    hint.className = 'games-hint';
+    hint.textContent = t('gamesHint');
+    body.appendChild(hint);
+    var box = document.createElement('div');
+    box.className = 'games-list';
+    list.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'game-item' + (e.m === 'ai' ? (e.w === e.h ? ' is-win' : e.w === G.DRAW ? '' : ' is-loss') : '');
+      var a = document.createElement('span'); a.className = 'game-title'; a.textContent = gameTitle(e);
+      var d = new Date(e.t);
+      var m = document.createElement('span'); m.className = 'game-meta';
+      m.textContent = t('gameMeta', d.toLocaleDateString(lang, { day: 'numeric', month: 'short' }) + ', ' +
+        d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }), e.g.length);
+      b.appendChild(a); b.appendChild(m);
+      b.addEventListener('click', function () { openSavedGame(e); });
+      box.appendChild(b);
+    });
+    body.appendChild(box);
+  }
+
   function renderStats() {
     var st = E.store.load('stats', {});
     var body = $('#stats-body');
     body.textContent = '';
     var keys = Object.keys(st);
-    if (!keys.length) {
+    if (!keys.length && !E.store.load('games', []).length) {
+      // rien encore : on propose de quoi commencer
       var p = document.createElement('p');
       p.className = 'stats-empty';
       p.textContent = t('statsEmpty');
       body.appendChild(p);
+      var row = document.createElement('div');
+      row.className = 'stats-empty-actions';
+      [['statsPlay', 'swords', 'btn--primary', goHome], ['statsTuto', 'learn', 'btn--soft', Tuto.start]].forEach(function (x) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + x[2];
+        b.innerHTML = icon(x[1]) + '<span></span>';
+        b.lastChild.textContent = t(x[0]);
+        b.addEventListener('click', x[3]);
+        row.appendChild(b);
+      });
+      body.appendChild(row);
       return;
     }
     var aiKeys = [];
@@ -1483,6 +1601,7 @@
       var r = st.duo;
       body.appendChild(table(t('statsDuo'), t('statsHeadDuo'), [[t('statsTotal'), r.w + r.l + r.d, r.w, r.l, r.d]]));
     }
+    renderGames(body);
   }
 
   function table(caption, head, rows) {
@@ -1717,6 +1836,23 @@
     });
   });
 
+  /* ---------------------------------------------------- Confirmation */
+  // Fenetre de confirmation aux couleurs de l'app (<dialog>) ; confirm() du
+  // navigateur si <dialog> n'existe pas. Echap ou Annuler : rien ne se passe.
+  function ask(text, okLabel, then) {
+    var d = $('#ask-dialog');
+    if (!d || typeof d.showModal !== 'function') { if (window.confirm(text)) then(); return; }
+    $('#ask-text').textContent = text;
+    $('#ask-ok').textContent = okLabel;
+    d.returnValue = '';
+    d.onclose = function () { if (d.returnValue === 'ok') then(); };
+    d.showModal();
+  }
+  $('#ask-ok').addEventListener('click', function () { $('#ask-dialog').close('ok'); });
+  $('#ask-cancel').addEventListener('click', function () { $('#ask-dialog').close('cancel'); });
+  // un clic a cote de la fenetre (sur le fond) vaut Annuler
+  $('#ask-dialog').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.close('cancel'); });
+
   /* --------------------------------------------------------------- Cablage */
   buildHome();
   applyLang();
@@ -1729,11 +1865,13 @@
   if (wideMq.addEventListener) wideMq.addEventListener('change', syncLog);
 
   $('#start-btn').addEventListener('click', function () {
-    if (E.store.load('game', null) && !window.confirm(t('confirmNew'))) return;
-    newGame();
+    if (E.store.load('game', null)) ask(t('confirmNew'), t('askNew'), newGame);
+    else newGame();
   });
   $('#resume-btn').addEventListener('click', resumeGame);
   $('#rules-btn').addEventListener('click', function () { E.screens.show('screen-rules', { push: true }); });
+  // Regles en pleine partie : Retour ramene a la partie (historique du navigateur).
+  $('#play-rules-btn').addEventListener('click', function () { E.screens.show('screen-rules', { push: true }); });
   $('#stats-btn').addEventListener('click', function () { renderStats(); E.screens.show('screen-stats', { push: true }); });
   $('#rules-back-btn').addEventListener('click', goHome);
   $('#opp-btn').addEventListener('click', function () { openOpponent(0); });
@@ -1748,9 +1886,11 @@
   $('#about-back-btn').addEventListener('click', goHome);
   $('#stats-back-btn').addEventListener('click', goHome);
   $('#stats-reset-btn').addEventListener('click', function () {
-    if (!window.confirm(t('confirmStats'))) return;
-    E.store.remove('stats');
-    renderStats();
+    ask(t('confirmStats'), t('askClear'), function () {
+      E.store.remove('stats');
+      E.store.remove('games');
+      renderStats();
+    });
   });
 
   E.screens.show('screen-home');

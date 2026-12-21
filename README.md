@@ -65,9 +65,12 @@ sans publicité ni collecte de données.
 - **Tutoriel guidé** : une courte partie commentée sur le vrai plateau, pour apprendre
   les règles en deux minutes.
 - **Défis** : 48 positions à gagner en 2, 3 ou 4 coups quelle que soit la défense,
-  vérifiées par l'ordinateur, et un défi du jour.
+  vérifiées par l'ordinateur, et un défi du jour (avec sa série de jours réussis).
 - **Revoir une partie** terminée, coup par coup ou en lecture automatique, avec
-  l'**analyse** des erreurs et des victoires manquées (calcul exact à 2 coups d'avance).
+  l'**analyse** des coups (calcul exact à 2 coups d'avance) : coups brillants, seuls
+  coups, erreurs, victoires manquées.
+- **Dernières parties** : les 20 dernières, gardées dans les statistiques, à revoir
+  avec l'analyse ou à partager.
 - **Partager une partie** par un simple lien : le destinataire la revoit dans son
   navigateur, sans rien installer.
 - **Règles intégrées** et téléchargeables en PDF.

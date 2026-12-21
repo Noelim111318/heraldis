@@ -58,9 +58,12 @@ data collection.
 - **Guided tutorial**: a short commented game on the real board, to learn the rules
   in two minutes.
 - **Puzzles**: 48 positions to win in 2, 3 or 4 moves whatever the defence, checked
-  by the computer, plus a daily puzzle.
-- **Review a finished game**, move by move or played back automatically, with an
-  **analysis** of mistakes and missed wins (exact calculation, 2 moves ahead).
+  by the computer, plus a daily puzzle (with its streak of days solved).
+- **Review a finished game**, move by move or played back automatically, with a
+  **move analysis** (exact calculation, 2 moves ahead): brilliant moves, only moves,
+  mistakes, missed wins.
+- **Recent games**: the last 20, kept in the statistics, to review with the analysis
+  or to share.
 - **Share a game** with a simple link: the recipient replays it in their browser,
   with nothing to install.
 - **Built-in rules**, downloadable as PDF.

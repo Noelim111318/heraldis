@@ -611,8 +611,8 @@ body.play-active .lang-switch { display: none; }           /* on change de langu
 /* Demarrage : rien d'affiche tant que l'app n'a pas pose la langue et l'accueil (voir index.html). */
 html.booting .container { visibility: hidden; }
 
-/* Numero de version : seulement dans « A propos » (information de developpeur). */
-.header .version-badge { display: none; }
+/* Numero de version : discret, a cote de « A propos », en bas de l'accueil. */
+.home-version { font-size: 0.72rem; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.04em; }
 
 /* ------------------------------------------------------------- Accueil */
 /* Roue dentee des reglages, en haut a droite de l'entete (pendant du choix FR / EN). */
@@ -679,6 +679,10 @@ body:not(.home-active) .gear-btn { display: none; }
   #screen-play .log ol { max-height: 34vh; }
   #screen-play .player-houses { font-size: 1.45rem; }
 }
+/* ... sauf telephone a l'horizontale : joueurs cote a cote, cartes etroites. */
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 520px) {
+  #screen-play .player-houses { font-size: 1.1rem; gap: 3px; }
+}
 
 /* IA contre IA : une ligne par camp (meme choix que contre l'IA), pion du camp en tete. */
 #opt-demo .opp-row { margin-top: 10px; }
@@ -688,3 +692,66 @@ body:not(.home-active) .gear-btn { display: none; }
 /* Liens de l'accueil : Regles, Tutoriel, Defis, Statistiques en grille 2 x 2. */
 .home-links { display: grid; grid-template-columns: 1fr 1fr; }
 .home-links .btn { flex-direction: row; gap: 8px; padding: 12px 8px; font-size: 0.92rem; }
+
+/* Tablette en portrait : le plateau grandit avec l'ecran (hauteur restante
+   apres joueurs, statut, boutons et legende : ~430 px), et la partie avec lui. */
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 900px) {
+  html { font-size: 112.5%; }                   /* texte a l'echelle d'une tablette */
+  body.play-active {
+    --bw: min(calc(100vw - 48px), calc(100vh - 470px), 760px);
+    --bw: min(calc(100vw - 48px), calc(100dvh - 470px), 760px);
+  }
+  /* tutoriel et defis : leur panneau au-dessus du plateau prend ~130 px de plus */
+  body.play-active:has(#tuto:not([hidden])) {
+    --bw: min(calc(100vw - 48px), calc(100vh - 610px), 760px);
+    --bw: min(calc(100vw - 48px), calc(100dvh - 610px), 760px);
+  }
+  body.play-active .container { max-width: var(--bw); }
+  #screen-play .player-houses { font-size: 1.45rem; }
+}
+
+/* ------------------------------------------------ Statistiques : dernieres parties */
+.stats-empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding-bottom: 6px; }
+.games-head { color: var(--gold); margin-top: 18px; font-family: var(--font-title); font-weight: 400; }
+.games-hint { font-size: 0.8rem; color: var(--ink-dim); margin-bottom: 8px; }
+.games-list { display: flex; flex-direction: column; gap: 6px; }
+.game-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  padding: 9px 12px; border-radius: 12px; cursor: pointer; font: inherit; color: var(--ink);
+  background: var(--bg); border: 2px solid var(--card-border); border-left-width: 5px;
+}
+.game-item.is-win { border-left-color: var(--green); }
+.game-item.is-loss { border-left-color: var(--red); }
+.game-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .game-item:hover { border-color: var(--gold); } }
+.game-title { font-weight: 800; font-size: 0.92rem; }
+.game-meta { font-size: 0.78rem; color: var(--ink-dim); font-weight: 700; }
+/* Serie du defi du jour */
+.puzzle-streak { font-size: 0.78rem; font-weight: 800; color: var(--gold); }
+.puzzle-item--daily { flex-wrap: wrap; }
+.puzzle-item--daily .puzzle-streak { flex-basis: 100%; }
+
+/* Historique des coups : masque tant qu'il est vide (debut de partie, defi). */
+#screen-play .log:has(#log-list:empty) { display: none; }
+
+/* ------------------------------------------------------------ Confirmation */
+.ask {
+  margin: auto; padding: 0; border: 2px solid var(--gold); border-radius: 18px;
+  background: var(--card); color: var(--ink); width: min(90vw, 380px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.ask::backdrop { background: rgba(6, 7, 16, 0.72); }
+.ask-box { padding: 20px 20px 18px; }
+.ask-text { font-size: 1rem; line-height: 1.45; font-weight: 700; margin-bottom: 16px; }
+.ask-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.ask-actions .btn { flex: 1 1 auto; }
+.rp-share { display: flex; justify-content: center; margin: -2px 0 8px; }
+.rp-share[hidden] { display: none; }
+
+/* Regles depuis la partie : lien discret dans la legende. */
+.legend-rules {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--gold); text-decoration: underline; text-underline-offset: 2px;
+}
+.legend-rules .ico { width: 1.15em; height: 1.15em; }
+.legend-rules:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
