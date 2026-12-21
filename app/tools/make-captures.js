@@ -2,6 +2,8 @@
 /* Genere les visuels du README, en francais et en anglais :
  *   docs/captures/{accueil,partie,regles}.jpg      (et docs/captures/en/...)
  *   docs/captures/partie.gif                       (et docs/captures/en/...)
+ * et les captures du manifeste (fenetre d'installation de Chrome) :
+ *   screenshots/telephone.jpg (390 x 844, x2), screenshots/ordinateur.jpg (1280 x 800)
  * Captures : ecran d'accueil, partie contre l'IA apres deux coups, regles
  * (telephone 390 x 844, ecran x2). GIF : une partie IA contre IA filmee image
  * par image, assemblee par tools/make-gif.py (Python + Pillow).
@@ -120,10 +122,39 @@ async function cast(browser, url, lang, dir) {
   await ctx.close();
 }
 
+// Captures du manifeste : partie en cours, sur telephone et sur ordinateur.
+async function manifestShots(browser, url) {
+  const dir = path.join(ROOT, 'screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, vp, scale] of [['telephone', { width: 390, height: 844 }, 2], ['ordinateur', { width: 1280, height: 800 }, 1]]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: scale, serviceWorkers: 'block', locale: 'fr-FR' });
+    const p = await ctx.newPage();
+    await p.goto(url);
+    await p.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('heraldis:__schema', '1');
+      localStorage.setItem('heraldis:prefs', JSON.stringify({ lang: 'fr', tutoSeen: true, sound: false }));
+      // position de milieu de partie (la meme que la fiche) : on voit captures et Treve
+      const G = window.HeraldisGame, s = G.newGame(), history = [];
+      [12, 7, 2, 8, 13, 14, 17, 14].forEach((m) => { if (!G.isLegal(s, m)) return; history.push({ state: G.toJSON(s), move: m, text: '' }); G.play(s, m); });
+      localStorage.setItem('heraldis:game', JSON.stringify({ mode: 'ai', players: { 1: { type: 'human' }, 2: { type: 'ai', ai: 'mcts', level: 'moyen' } }, state: G.toJSON(s), history }));
+    });
+    await p.reload();
+    await p.evaluate(() => document.fonts.ready);
+    await p.click('#resume-btn');
+    await p.mouse.move(2, 2);
+    await p.waitForTimeout(1500);
+    await p.screenshot({ path: path.join(dir, name + '.jpg'), type: 'jpeg', quality: 78 });
+    await ctx.close();
+  }
+}
+
 (async () => {
   const srv = await serve();
   const url = 'http://127.0.0.1:' + srv.address().port + '/';
   const browser = await chromium.launch();
+  await manifestShots(browser, url);
+  if (process.argv.includes('--manifeste')) { await browser.close(); srv.close(); return; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'heraldis-gif-'));
   for (const lang of ['fr', 'en']) {
     const out = lang === 'fr' ? CAPS : path.join(CAPS, 'en');

@@ -8,7 +8,7 @@
  *     puis ajoute tout nouveau fichier statique a APP_SHELL ci-dessous.
  */
 self.APP_SLUG = 'heraldis';
-self.APP_VERSION = 'v1.19.1';
+self.APP_VERSION = 'v1.19.2';
 
 self.APP_SHELL = [
   './',
@@ -44,7 +44,9 @@ self.APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './screenshots/telephone.jpg',
+  './screenshots/ordinateur.jpg'
 ];
 
 importScripts('./engine/sw-core.js');

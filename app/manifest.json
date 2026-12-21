@@ -3,14 +3,14 @@
   "name": "Heraldis",
   "short_name": "Heraldis",
   "description": "Heraldis — jeu d'alignement héraldique à 2 joueurs, contre un ami ou l'ordinateur.",
-  "version": "v1.19.1",
+  "version": "v1.19.2",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait",
+  "orientation": "any",
   "categories": ["games"],
   "background_color": "#0B0D19",
   "theme_color": "#0B0D19",
@@ -18,5 +18,9 @@
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/telephone.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Partie contre le Chevalier, sur téléphone" },
+    { "src": "screenshots/ordinateur.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Partie contre le Chevalier, sur ordinateur" }
   ]
 }

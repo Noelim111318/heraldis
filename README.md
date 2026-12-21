@@ -24,7 +24,7 @@ Un jeu de société abstrait pour **2 joueurs**, de **Jean-Sébastien MERMIN**.
 
 <p align="center">
   <img src="docs/captures/partie.gif" width="280" alt="Une partie complète entre deux adversaires de l'ordinateur, jusqu'à la victoire"><br>
-  <em>Une partie complète en 20 secondes : le Grand Maître contre le Stratège.</em>
+  <em>Une partie complète : le Grand Maître contre le Stratège.</em>
 </p>
 
 ## Le jeu
@@ -59,7 +59,8 @@ sans publicité ni collecte de données.
   Stratège, le Grand Maître), chacun en trois niveaux, calibrés par tournois entre
   IA : la force monte toujours d'un niveau au suivant, sur tous les appareils.
 - **Aides de jeu** facultatives (dernier coup, Trêve, pions capturables,
-  coordonnées), **conseil** à la demande, **estimation des chances** de victoire,
+  coordonnées), **emblèmes des Maisons** sur le plateau (recommandés aux daltoniens),
+  **conseil** à la demande, **estimation des chances** de victoire,
   annulation, reprise d'une partie interrompue, statistiques et progression (adversaires
   battus, niveau suivant proposé).
 - **Tutoriel guidé** : une courte partie commentée sur le vrai plateau, pour apprendre

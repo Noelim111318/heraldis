@@ -52,9 +52,10 @@ data collection.
 - **Five opponents** of increasing strength (the Novice, the Squire, the Knight, the
   Strategist, the Grand Master), each with three levels, calibrated through AI
   tournaments: strength always increases from one level to the next, on every device.
-- Optional **play aids** (last move, Truce, capturable pieces, coordinates), **hints**
-  on demand, **winning chances** estimate, undo, resume an interrupted game,
-  statistics and progress (opponents beaten, next level suggested).
+- Optional **play aids** (last move, Truce, capturable pieces, coordinates), **House
+  emblems** on the board (recommended for colour-blind players), **hints** on demand,
+  **winning chances** estimate, undo, resume an interrupted game, statistics and
+  progress (opponents beaten, next level suggested).
 - **Guided tutorial**: a short commented game on the real board, to learn the rules
   in two minutes.
 - **Puzzles**: 48 positions to win in 2, 3 or 4 moves whatever the defence, checked

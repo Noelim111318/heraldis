@@ -32,6 +32,7 @@ python3 -m http.server 8000
 | `crests/` | les 5 emblemes des Maisons (silhouettes, teintees en CSS : dorure satinee sur le plateau) |
 | `fonts/` | Cinzel (titres, OFL), auto-hebergee |
 | `regles-heraldis.pdf`, `heraldis-rules.pdf` | les regles en PDF, francais et anglais (bouton de l'ecran des regles), generes par `tools/make-rules-pdf.js` |
+| `screenshots/` | captures de la fenetre d'installation (`screenshots` du manifeste : telephone et ordinateur), generees par `tools/make-captures.js` |
 | `engine/` | le moteur, **copie** depuis toolbox/pwa-engine (ne pas editer ici) |
 | `tools/tests/` | tests automatises : regles (`rules`), IA (`ai`), defis (`puzzles`), interface dans un vrai navigateur (`ui`, Playwright ; saute s'il est absent). Lances par GitHub avant chaque mise en ligne |
 
@@ -44,7 +45,7 @@ python3 -m http.server 8000
 | `node tools/make-rules-pdf.js` | apres modification du texte des regles (necessite Playwright) |
 | `node tools/make-puzzles.js` | pour ajouter des defis (les defis publies sont gardes avec leur `id` ; tirage reproductible, chaque defi re-verifie : gain force en exactement N coups, solution unique), puis bump de version |
 | `node tools/make-print-board.js` | plateau a imprimer, A4, avec et sans emblemes (`../docs/plateau-a-imprimer*.pdf`, `../docs/heraldis-print-and-play-board*.pdf` ; necessite Playwright). Hors de l'app |
-| `node tools/make-captures.js` | apres un changement d'apparence : captures et GIF du README (`../docs/captures/`, francais et anglais ; necessite Playwright, et python3 + Pillow pour le GIF, assemble par `tools/make-gif.py`). Hors de l'app |
+| `node tools/make-captures.js` | apres un changement d'apparence : captures et GIF du README (`../docs/captures/`, francais et anglais ; necessite Playwright, et python3 + Pillow pour le GIF, assemble par `tools/make-gif.py`) et captures du manifeste (`screenshots/`, dans l'app : bump de version ; `--manifeste` pour ne refaire qu'elles) |
 | `node tools/make-og-image.js` | apres modification du plateau ou de l'accroche : `og-image.jpg`, l'image d'apercu d'un lien vers l'app (balises `og:` d'`index.html`) |
 | `node tools/make-sell-sheet.js` | apres modification de la fiche de presentation (`../docs/fiche-heraldis.pdf`, `../docs/heraldis-sell-sheet.pdf` ; necessite Playwright). Hors de l'app : pas de changement de version |
 
