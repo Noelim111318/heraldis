@@ -14,7 +14,7 @@ Un jeu de société abstrait pour **2 joueurs**, de **Jean-Sébastien MERMIN**.
 
 **Fiche de présentation** : [français (PDF)](docs/fiche-heraldis.pdf) ·
 [English sell sheet (PDF)](docs/heraldis-sell-sheet.pdf) ·
-**Plateau à imprimer** : [PDF, A4](docs/plateau-a-imprimer.pdf) (avec 13 + 13 pions de dames ou jetons)
+**Plateau à imprimer** : [PDF, A4](docs/plateau-a-imprimer.pdf) · [sans emblèmes](docs/plateau-a-imprimer-sans-emblemes.pdf) (avec 13 + 13 pions de dames ou jetons)
 
 <p align="center">
   <img src="docs/captures/accueil.jpg" width="260" alt="Écran d'accueil : choix du mode et de l'adversaire">

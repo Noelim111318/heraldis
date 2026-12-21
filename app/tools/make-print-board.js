@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-/* Genere le plateau a imprimer (print & play), une page A4 :
- * docs/plateau-a-imprimer.pdf (francais) et docs/heraldis-print-and-play-board.pdf
- * (anglais). Le plateau est celui de l'app, avec les emblemes, a 19 cm de cote
+/* Genere le plateau a imprimer (print & play), une page A4, en deux versions :
+ * avec les emblemes des Maisons (docs/plateau-a-imprimer.pdf,
+ * docs/heraldis-print-and-play-board.pdf) et sans (couleurs seules :
+ * docs/plateau-a-imprimer-sans-emblemes.pdf, docs/heraldis-print-and-play-board-plain.pdf).
+ * Le plateau est celui de l'app, a 19 cm de cote
  * (cases d'environ 3,5 cm : des pions de dames ou des jetons de 3 cm y tiennent).
  * Les pions ne sont pas fournis : en papier, ils seraient peu maniables.
  *
@@ -36,6 +38,8 @@ const TEXT = {
       + 'Règles : regles-heraldis.pdf, ou dans l\'application.',
     scale: 'Contrôle d\'échelle : ce trait mesure 5 cm.',
     foot: 'Heraldis — un jeu de Jean-Sébastien MERMIN · © 2026, tous droits réservés · Illustrations provisoires',
+    plain: { out: 'plateau-a-imprimer-sans-emblemes.pdf', sub: 'Plateau à imprimer · sans emblèmes',
+      foot: 'Heraldis — un jeu de Jean-Sébastien MERMIN · © 2026, tous droits réservés' },
   },
   en: {
     out: 'heraldis-print-and-play-board.pdf',
@@ -45,6 +49,8 @@ const TEXT = {
       + 'Rules: heraldis-rules.pdf, or in the app.',
     scale: 'Scale check: this line is 5 cm long.',
     foot: 'Heraldis — a game by Jean-Sébastien MERMIN · © 2026, all rights reserved · Provisional artwork',
+    plain: { out: 'heraldis-print-and-play-board-plain.pdf', sub: 'Print & play board · no emblems',
+      foot: 'Heraldis — a game by Jean-Sébastien MERMIN · © 2026, all rights reserved' },
   },
 };
 
@@ -81,19 +87,16 @@ function serve() {
   });
 }
 
-(async () => {
-  const srv = await serve();
-  const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
-  const browser = await chromium.launch();
-  // Plateau vide, emblemes visibles, capture a ~300 dpi (19 cm = 2244 px).
+// Plateau vide, capture a ~300 dpi (19 cm = 2244 px), emblemes visibles ou non.
+async function boardImage(browser, url, crests) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', deviceScaleFactor: 5, viewport: { width: 520, height: 1100 } });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((crests) => {
     if (sessionStorage.getItem('init')) return;
     sessionStorage.setItem('init', '1');
     localStorage.clear();
     localStorage.setItem('heraldis:__schema', '1');
-    localStorage.setItem('heraldis:prefs', JSON.stringify({ lang: 'fr', mode: 'duo', crests: true, sound: false, tutoSeen: true }));
-  });
+    localStorage.setItem('heraldis:prefs', JSON.stringify({ lang: 'fr', mode: 'duo', crests, sound: false, tutoSeen: true }));
+  }, crests);
   const page = await ctx.newPage();
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready);
@@ -105,15 +108,27 @@ function serve() {
   await page.addStyleTag({ content: '.cell.is-locked::before { background: var(--grain-soft) var(--gx, 0) var(--gy, 0) / 200px 200px, rgba(12, 14, 26, 0.14) !important; }' });
   await page.waitForTimeout(200);
   const board = (await page.locator('#board').screenshot({ type: 'jpeg', quality: 90 })).toString('base64');
+  // arrondi du plateau, en part de sa largeur : l'image est arrondie pareil
+  // dans le PDF (sinon les coins du JPEG, hors du plateau, s'impriment en gris)
+  const radius = await page.$eval('#board', (b) => parseFloat(getComputedStyle(b).borderTopLeftRadius) / b.getBoundingClientRect().width);
   await ctx.close();
+  return { board, radius };
+}
 
-  for (const lang of Object.keys(TEXT)) {
-    const T = TEXT[lang];
+(async () => {
+  const srv = await serve();
+  const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  const browser = await chromium.launch();
+  const boards = { crests: await boardImage(browser, url, true), plain: await boardImage(browser, url, false) };
+
+  for (const [lang, kind] of Object.keys(TEXT).flatMap((l) => [[l, 'crests'], [l, 'plain']])) {
+    const T = kind === 'plain' ? Object.assign({}, TEXT[lang], TEXT[lang].plain) : TEXT[lang];
+    const { board, radius } = boards[kind];
     const c2 = await browser.newContext({ serviceWorkers: 'block' });
     const p = await c2.newPage();
     await p.goto(url);
     await p.evaluate(() => document.fonts.ready);
-    await p.evaluate(([T, b, css]) => {
+    await p.evaluate(([T, b, css, radius]) => {
       document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
       document.body.className = '';
       document.body.innerHTML = '<header><h1>⚜ Heraldis</h1><span class="sub">' + T.sub + '</span></header>'
@@ -122,7 +137,8 @@ function serve() {
         + '<div class="scale"><i></i><span>' + T.scale + '</span></div>'
         + '<footer>' + T.foot + '</footer>';
       const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    }, [T, board, CSS]);
+      document.querySelector('.board-img').style.borderRadius = (radius * 100) + '% / ' + (radius * 100) + '%';
+    }, [T, board, CSS, radius]);
     await p.evaluate(() => document.fonts.ready);
     await p.waitForTimeout(300);
     await p.emulateMedia({ media: 'print' });

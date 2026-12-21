@@ -43,7 +43,8 @@ python3 -m http.server 8000
 | `python3 tools/make-icons.py` | apres modification des pions ou des emblemes (icones + favicon ; necessite Pillow). Les pions viennent de `tools/pawn-*.png`, rendus depuis le sprite |
 | `node tools/make-rules-pdf.js` | apres modification du texte des regles (necessite Playwright) |
 | `node tools/make-puzzles.js` | pour ajouter des defis (les defis publies sont gardes avec leur `id` ; tirage reproductible, chaque defi re-verifie : gain force en exactement N coups, solution unique), puis bump de version |
-| `node tools/make-print-board.js` | plateau a imprimer, A4 (`../docs/plateau-a-imprimer.pdf`, `../docs/heraldis-print-and-play-board.pdf` ; necessite Playwright). Hors de l'app |
+| `node tools/make-print-board.js` | plateau a imprimer, A4, avec et sans emblemes (`../docs/plateau-a-imprimer*.pdf`, `../docs/heraldis-print-and-play-board*.pdf` ; necessite Playwright). Hors de l'app |
+| `node tools/make-captures.js` | apres un changement d'apparence : captures et GIF du README (`../docs/captures/`, francais et anglais ; necessite Playwright, et python3 + Pillow pour le GIF, assemble par `tools/make-gif.py`). Hors de l'app |
 | `node tools/make-og-image.js` | apres modification du plateau ou de l'accroche : `og-image.jpg`, l'image d'apercu d'un lien vers l'app (balises `og:` d'`index.html`) |
 | `node tools/make-sell-sheet.js` | apres modification de la fiche de presentation (`../docs/fiche-heraldis.pdf`, `../docs/heraldis-sell-sheet.pdf` ; necessite Playwright). Hors de l'app : pas de changement de version |
 

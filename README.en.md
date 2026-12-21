@@ -10,7 +10,7 @@ Ages 8+ · 15–20 minutes · 1 board of 25 cells, 13 pieces per player.
 **[▶ Play online](https://noelim111318.github.io/heraldis/?lang=en)** ·
 **[Rules (PDF, 1 page)](https://noelim111318.github.io/heraldis/heraldis-rules.pdf)** ·
 **[Sell sheet (PDF)](docs/heraldis-sell-sheet.pdf)** ·
-**[Print & play board (PDF, A4)](docs/heraldis-print-and-play-board.pdf)** (with 13 + 13 draughts pieces or tokens)
+**[Print & play board (PDF, A4)](docs/heraldis-print-and-play-board.pdf)** · [no emblems](docs/heraldis-print-and-play-board-plain.pdf) (with 13 + 13 draughts pieces or tokens)
 
 <p align="center">
   <img src="docs/captures/en/accueil.jpg" width="260" alt="Home screen: choice of mode and opponent">
