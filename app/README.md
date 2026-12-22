@@ -59,11 +59,14 @@ mise a jour, l'ancien script tourne un instant sur la nouvelle page.
 
 | IA | Principe | Niveaux |
 |---|---|---|
-| Aleatoire | coup legal au hasard | — |
-| Glouton | 1 coup d'avance + fonction d'evaluation | bruit 12 / 4 / 0 |
-| MCTS | UCT, simulations uniformement aleatoires | 0,25 s / 1,2 s / 3 s |
-| MCTS tactique | UCT, simulations guidees (gagne, bloque, prefere les Maisons) | 0,25 s / 1,2 s / 3 s |
-| Minimax α-β | negamax + PVS, approfondissement iteratif, table de transposition Zobrist, coups tueurs, historique | prof. 2 / 4 / illimitee (3 s) |
+| Le Novice (`random`) | coup legal au hasard | — |
+| L'Ecuyer (`greedy`) | glouton : 1 coup d'avance + fonction d'evaluation | bruit 16 / 8 / 0 |
+| Le Chevalier (`mcts`) | UCT ; une part des coups simules est guidee, le reste au hasard | 20 000 simulations, part guidee 30 / 40 / 50 % |
+| Le Stratege (`mcts-heavy`) | UCT, simulations guidees (gagne, bloque, prefere les Maisons) | 6 000 / 8 000 / 80 000 simulations (+ verification tactique) |
+| Le Grand Maitre (`minimax`) | negamax alpha-beta + PVS, approfondissement iteratif, table de transposition Zobrist, coups tueurs, historique | profondeur 6 / 8 / 3 millions de positions |
+
+Les niveaux sont des budgets de calcul, pas de temps : meme force sur tous les
+appareils (un plafond de 4 a 8 s protege les plus lents).
 
 L'evaluation (Glouton, Minimax) parcourt les 28 fenetres de 4 cases : une fenetre
 est morte si l'adversaire y tient une Maison (immunisee), un pion adverse sur

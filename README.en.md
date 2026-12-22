@@ -50,7 +50,7 @@ data collection.
 - **Against the computer**, **two players** on the same device, or **computer against
   computer** to watch games.
 - **Five opponents** of increasing strength (the Novice, the Squire, the Knight, the
-  Strategist, the Grand Master), each with three levels, calibrated through AI
+  Strategist, the Grand Master), with three levels each (except the Novice), calibrated through AI
   tournaments: strength always increases from one level to the next, on every device.
 - Optional **play aids** (last move, Truce, capturable pieces, coordinates), **House
   emblems** on the board (recommended for colour-blind players), **hints** on demand,

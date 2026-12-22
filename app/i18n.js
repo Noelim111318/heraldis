@@ -278,7 +278,7 @@
     },
 
     // ---- Moteur (bandeau d'installation)
-    iosHint: "Sur iPhone/iPad : touche « Partager » (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».",
+    iosHint: "Sur iPhone/iPad : touchez « Partager » (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».",
   };
 
   var en = {
@@ -458,7 +458,7 @@
     whyOwn: 'This cell is already yours.',
     whyHouse: 'Founding House: this piece is immune and can never be captured.',
     whyTruce: 'Truce: you cannot take this cell back right away.',
-    whyNeed: function (names) { return 'To capture this Alliance, you need a ' + names.join(' House and a ') + ' House.'; },
+    whyNeed: function (names) { return 'To capture this Alliance, you need ' + names.map(function (n) { return (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n + ' House'; }).join(' and ') + '.'; },
     whyNo: 'Illegal move.',
     cellHouse: 'House',
     cellAlliance: 'Alliance',

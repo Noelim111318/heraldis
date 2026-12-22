@@ -56,7 +56,7 @@ sans publicité ni collecte de données.
 - **Contre l'ordinateur**, à **deux** sur le même appareil, ou **ordinateur contre
   ordinateur** pour observer des parties.
 - **Cinq adversaires** de force croissante (le Novice, l'Écuyer, le Chevalier, le
-  Stratège, le Grand Maître), chacun en trois niveaux, calibrés par tournois entre
+  Stratège, le Grand Maître), en trois niveaux chacun (sauf le Novice), calibrés par tournois entre
   IA : la force monte toujours d'un niveau au suivant, sur tous les appareils.
 - **Aides de jeu** facultatives (dernier coup, Trêve, pions capturables,
   coordonnées), **emblèmes des Maisons** sur le plateau (recommandés aux daltoniens),

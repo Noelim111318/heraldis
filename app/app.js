@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.19.2';
+  var APP_VERSION = 'v1.19.3';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -411,7 +411,7 @@
         if (!beaten(opp.ai, opp.level)) note = t('hintedWin');
       } else if (!beaten(opp.ai, opp.level)) {
         var nx = nextChallenge(opp.ai, opp.level);
-        note = t('firstWin', aiShort(opp.ai, opp.level)) + ' ' + (nx ? t('tryNext', aiShort(nx.ai, nx.level)) : t('beatAll'));
+        note = t('firstWin', aiShort(opp.ai, opp.level)) + ' ' + (nx ? t('tryNext', aiShort(nx.ai, nx.level)) : allBeatenBut(opp.ai, opp.level) ? t('beatAll') : '');
       }
     }
     $('#result-note').textContent = note;
@@ -758,6 +758,7 @@
     if (!isHumanTurn()) return;
     var s = game.state, ply0 = s.ply;
     game.hinted = true;                       // progression : une victoire avec Conseil ne valide pas le niveau
+    saveGame();                               // retenu meme si l'app est fermee avant le coup
     setStatus(t('hintSearch'), true);
     $('#hint-btn').disabled = true;
     AIRunner.think(s, D.hintAi.id, aiCfg(D.hintAi.id, D.hintAi.level), function (res) {
@@ -836,6 +837,11 @@
       lab.className = 'rp-keys-label';
       box.appendChild(lab);
       if (!rv) { lab.textContent = t('rvRunning'); return; }
+      // historique des coups : chaque coup note est marque (!!, !, ?, ?!)
+      var lis = $('#log-list').children;
+      for (var i = 0; i < lis.length; i++) {
+        for (var ty in RV_TEXT) lis[i].classList.toggle('is-' + ty, !!(rv[i] && rv[i].type === ty));
+      }
       var marks = [];
       rv.forEach(function (a, i) { if (a && a.type !== 'best') marks.push(i + 1); });
       if (!marks.length) { lab.textContent = t('rvNone'); return; }
@@ -850,11 +856,6 @@
         b.addEventListener('click', function () { Replay.go(m); });
         box.appendChild(b);
       });
-      // historique des coups : chaque coup note est marque (!!, !, ?, ?!)
-      var lis = $('#log-list').children;
-      for (var i = 0; i < lis.length; i++) {
-        for (var ty in RV_TEXT) lis[i].classList.toggle('is-' + ty, !!(rv[i] && rv[i].type === ty));
-      }
     },
     play: function () {
       if (Replay.timer) { Replay.stop(); Replay.show(); return; }
@@ -921,7 +922,7 @@
   }
   // Partie decrite par l'adresse, ou null (lien abime : on l'ignore).
   function sharedFromUrl() {
-    var q = location.search;
+    var q = location.search.replace(/%7e/gi, '~');            // certaines messageries encodent le « ~ »
     var g = (q.match(/[?&]g=([a-z]{1,400})(?:&|$)/) || [])[1];
     if (!g) return null;
     return gameFromCodes(g, (q.match(/[?&]p=([a-z.~-]{1,60})(?:&|$)/) || [])[1] || 'h~h');
@@ -971,8 +972,18 @@
   $('#quit-btn').addEventListener('click', goHome);
   $('#home-btn').addEventListener('click', goHome);
   $('#again-btn').addEventListener('click', function () {
-    // Rejouer avec les memes reglages (en mode IA, le camp « au hasard » est retire).
+    // Rejouer la meme affiche : memes adversaires, meme si les choix de l'accueil
+    // ont change depuis (partie reprise). Le camp « au hasard » est retire au sort.
     prefs.mode = game.mode;
+    [1, 2].forEach(function (p) {
+      var pl = game.players[p];
+      if (pl.type !== 'ai') { if (game.mode === 'ai' && prefs.side !== '0') prefs.side = String(p); return; }
+      if (game.mode === 'demo') prefs['demo' + p] = pl.ai + (aiById(pl.ai).levels ? ':' + (pl.level || 'moyen') : '');
+      else { prefs.ai = pl.ai; if (aiById(pl.ai).levels) prefs.level = pl.level || 'moyen'; }
+    });
+    savePrefs();
+    setRadio('mode', prefs.mode);
+    setRadio('side', prefs.side);
     newGame();
   });
 
@@ -988,8 +999,9 @@
     if (id === 'screen-play') {
       // Arrivee sur le jeu (nouvelle partie, reprise, ou bouton « suivant »).
       if (!game) { E.screens.show('screen-home'); return; }
-      if (game.mode === 'tuto') Tuto.show();
-      else if (game.mode === 'puzzle') Puzzle.show();
+      // reponse adverse en attente quand on a quitte l'ecran (Regles) : on la relance
+      if (game.mode === 'tuto') { if (Tuto.busy) Tuto.reply(TUTO[Tuto.step].reply); else Tuto.show(); }
+      else if (game.mode === 'puzzle') { if (Puzzle.busy) Puzzle.defend(); else Puzzle.show(); }
       else if (game.mode === 'shared') {
         if (game.replay != null) Replay.show();
         else if (game.origin) Replay.open();                 // « Mes parties » : la fin et ses moments cles
@@ -1205,6 +1217,7 @@
     go: function (n) { Tuto.step = n; Tuto.show(); },
     // Coup ecrit de l'adversaire, apres un court temps de « reflexion ».
     reply: function (m) {
+      clearTimeout(Tuto.timer);
       Tuto.busy = true;
       Tuto.show();
       Tuto.timer = setTimeout(function () {
@@ -1271,6 +1284,7 @@
       out.daily = { last: dayKey(0), streak: st.daily && st.daily.last === dayKey(-1) ? (st.daily.streak || 0) + 1 : 1 };
     }
     E.store.save('puzzles', out);
+    keepData();
   }
   // Jour local « 2026-12-21 » (decalage en jours : -1 = hier).
   function dayKey(offset) {
@@ -1410,20 +1424,21 @@
         Puzzle.show();
         return;
       }
-      if (s.toMove !== Puzzle.side) {
-        Puzzle.busy = true;
-        Puzzle.msg = t('pzDefends');
-        Puzzle.show();
-        Puzzle.timer = setTimeout(function () {
-          if (!game || game.mode !== 'puzzle') return;
-          var r = PZ.defend(G.fromJSON(G.toJSON(game.state)), Puzzle.left);
-          Puzzle.busy = false;
-          Puzzle.msg = t('pzGood', Puzzle.left);
-          doMove(r);
-        }, PZ_REPLY_DELAY);
-        return;
-      }
+      if (s.toMove !== Puzzle.side) Puzzle.defend(); else Puzzle.show();
+    },
+    // Defense de l'adversaire, apres un court temps de « reflexion ».
+    defend: function () {
+      clearTimeout(Puzzle.timer);
+      Puzzle.busy = true;
+      Puzzle.msg = t('pzDefends');
       Puzzle.show();
+      Puzzle.timer = setTimeout(function () {
+        if (!game || game.mode !== 'puzzle') return;
+        var r = PZ.defend(G.fromJSON(G.toJSON(game.state)), Puzzle.left);
+        Puzzle.busy = false;
+        Puzzle.msg = t('pzGood', Puzzle.left);
+        doMove(r);
+      }, PZ_REPLY_DELAY);
     },
     hint: function () {
       if (Puzzle.busy || Puzzle.solved || !isHumanTurn()) return;
@@ -1478,9 +1493,17 @@
     return !!r && (r.v != null ? r.v : r.w) > 0;
   }
   // Prochain defi : niveau suivant de la meme IA, sinon IA suivante (premier niveau non battu).
-  function nextChallenge(ai, level) {
+  function challenges() {
     var seq = [];
     D.ais.forEach(function (a) { (a.levels ? D.levels.map(function (l) { return l.id; }) : [null]).forEach(function (l) { seq.push({ ai: a.id, level: l }); }); });
+    return seq;
+  }
+  // Tous battus, sauf peut-etre celui-ci (il vient de l'etre, pas encore enregistre) ?
+  function allBeatenBut(ai, level) {
+    return challenges().every(function (x) { return (x.ai === ai && (!x.level || x.level === level)) || beaten(x.ai, x.level); });
+  }
+  function nextChallenge(ai, level) {
+    var seq = challenges();
     var at = 0;
     seq.forEach(function (x, i) { if (x.ai === ai && (x.level === level || !x.level)) at = i; });
     for (var i = at + 1; i < seq.length; i++) if (!beaten(seq[i].ai, seq[i].level) && !(seq[i].ai === ai && seq[i].level === level)) return seq[i];
@@ -1512,6 +1535,13 @@
   }
 
   /* --------------------------------------------------------- Statistiques */
+  // Application installee : demande au navigateur de ne pas purger les donnees
+  // (statistiques, defis, serie) quand l'appareil manque de place. Pas dans un
+  // simple onglet : Firefox y poserait une question a l'utilisateur.
+  function keepData() {
+    if (navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) E.store.persist();
+  }
+
   function recordStats(w) {
     var st = E.store.load('stats', {});
     var key, rec;
@@ -1529,6 +1559,7 @@
     } else return;
     st[key] = rec;
     E.store.save('stats', st);
+    keepData();
   }
 
   // « Mes parties » : les GAMES_KEEP dernieres parties terminees (contre l'IA, a
@@ -1640,7 +1671,7 @@
     cap.style.padding = '12px 0 4px';
     t.appendChild(cap);
     var tr = document.createElement('tr');
-    head.forEach(function (h) { var th = document.createElement('th'); th.textContent = h; tr.appendChild(th); });
+    head.forEach(function (h) { var th = document.createElement('th'); th.textContent = h; th.scope = 'col'; tr.appendChild(th); });
     t.appendChild(tr);
     rows.forEach(function (row) {
       var r = document.createElement('tr');

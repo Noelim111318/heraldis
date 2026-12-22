@@ -666,3 +666,105 @@ test('robustesse : lien de partie abime (message, adresse nettoyee) et partie en
   assert.strictEqual(await p.isVisible('#ask-dialog'), false, 'pas de confirmation pour une partie illisible');
   assert.deepStrictEqual(errors, []);
 });
+
+// Partie enregistree : Clair a trois pions alignes (12, 13, 14) et gagne en 11.
+async function saveNearWin(p, players) {
+  await p.evaluate((pl) => {
+    const G = window.HeraldisGame, s = G.newGame(), history = [];
+    [12, 0, 13, 1, 14, 2].forEach((m) => { history.push({ state: G.toJSON(s), move: m, text: '' }); G.play(s, m); });
+    localStorage.setItem('heraldis:game', JSON.stringify({ mode: 'ai', players: pl, state: G.toJSON(s), history }));
+  }, players);
+  await p.reload();
+  await p.click('#resume-btn');
+}
+
+test('regles ouvertes pendant la reponse adverse : defi et tutoriel reprennent', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  await p.click('#puzzles-btn');
+  await p.click('.puzzle-tile >> nth=0');
+  const first = await p.evaluate(() => window.HeraldisPuzzles.list[0].first);
+  await p.click(`#board .cell[data-i="${first}"]`, { force: true });
+  await p.click('#play-rules-btn');
+  await p.waitForTimeout(800);                             // la reponse aurait du tomber pendant ce temps
+  await p.click('#rules-back-btn');
+  await p.waitForFunction(() => /Un coup pour gagner/.test(document.querySelector('#tuto-text').textContent));
+  assert.strictEqual(await p.isDisabled('#pz-hint'), false);
+  await p.click('#quit-btn');
+  await p.waitForSelector('#screen-puzzles.active');
+  await p.click('#puzzles-back-btn');
+  await p.click('#tuto-btn');
+  await p.click('#tuto-next');
+  await p.click('#tuto-next');
+  await p.click('#board .cell[data-i="12"]', { force: true });
+  await p.click('#play-rules-btn');
+  await p.waitForTimeout(800);
+  await p.click('#rules-back-btn');
+  await p.waitForFunction(() => /Étape 4/.test(document.querySelector('#tuto-step').textContent));
+  assert.deepStrictEqual(errors, []);
+});
+
+test('rejouer une partie reprise : meme adversaire, et l\'accueil suit', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true, mode: 'duo', ai: 'minimax', level: 'difficile' });
+  await saveNearWin(p, { 1: { type: 'human' }, 2: { type: 'ai', ai: 'greedy', level: 'facile' } });
+  await p.click('#board .cell[data-i="11"]', { force: true });
+  await p.waitForSelector('#result:not([hidden])');
+  await p.click('#again-btn');
+  assert.strictEqual(await p.textContent('#name-2'), 'L\'Écuyer');
+  await p.click('#quit-btn');
+  await p.waitForSelector('#screen-home.active');
+  assert.strictEqual(await p.evaluate(() => document.querySelector('[name=mode]:checked').value), 'ai');
+  assert.strictEqual(await p.isVisible('#opt-ai'), true);
+  assert.deepStrictEqual(errors, []);
+});
+
+test('dernier adversaire battu : « tous les adversaires » seulement si c\'est vrai', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  const gm = { 1: { type: 'human' }, 2: { type: 'ai', ai: 'minimax', level: 'difficile' } };
+  const win = async () => {
+    await saveNearWin(p, gm);
+    await p.click('#board .cell[data-i="11"]', { force: true });
+    await p.waitForSelector('#result:not([hidden])');
+    return p.textContent('#result-note');
+  };
+  assert.doesNotMatch(await win(), /tous les adversaires/);
+  await p.evaluate(() => {
+    const st = {};
+    window.HERALDIS_DATA.ais.forEach((a) => (a.levels ? Object.keys(a.levels) : ['']).forEach((l) => { st['ai:' + a.id + (l ? ':' + l : '')] = { w: 1, l: 0, d: 0, v: 1 }; }));
+    delete st['ai:minimax:difficile'];
+    localStorage.setItem('heraldis:stats', JSON.stringify(st));
+  });
+  assert.match(await win(), /Vous avez battu tous les adversaires/);
+  assert.deepStrictEqual(errors, []);
+});
+
+test('lien partage dont le « ~ » est encode : les joueurs sont reconnus', { skip: SKIP, timeout: 30000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true });
+  await p.goto(url + '?g=mandoc&p=h%7Emcts.facile');
+  await p.waitForSelector('#replay:not([hidden])');
+  assert.strictEqual(await p.textContent('#name-2'), 'Le Chevalier');
+  assert.deepStrictEqual(errors, []);
+});
+
+test('petit telephone a l\'horizontale : le plateau tient en entier dans l\'ecran', { skip: SKIP, timeout: 60000 }, async () => {
+  const { p, errors } = await newPage({ tutoSeen: true, mode: 'duo' });
+  for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    await p.reload();
+    await p.evaluate(() => localStorage.setItem('heraldis:game', 'null'));
+    await p.reload();
+    await p.click('#start-btn');
+    const m = await p.evaluate(() => {
+      const r = document.querySelector('#board').getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, over: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.ok(m.top >= 0 && m.bottom <= height, `${width}x${height} : plateau de ${m.top} a ${m.bottom}`);
+    assert.ok(m.over <= 0, 'pas de defilement horizontal');
+    await p.click('#quit-btn');
+  }
+  assert.deepStrictEqual(errors, []);
+});
+
+test('anglais : « an Eagle House », « a Wolf House »', () => {
+  const { en } = require('../../i18n.js');
+  assert.strictEqual(en.whyNeed(['Wolf', 'Eagle']), 'To capture this Alliance, you need a Wolf House and an Eagle House.');
+});
