@@ -8,7 +8,7 @@
  *     puis ajoute tout nouveau fichier statique a APP_SHELL ci-dessous.
  */
 self.APP_SLUG = 'heraldis';
-self.APP_VERSION = 'v1.19.3';
+self.APP_VERSION = 'v1.19.4';
 
 self.APP_SHELL = [
   './',
@@ -50,3 +50,13 @@ self.APP_SHELL = [
 ];
 
 importScripts('./engine/sw-core.js');
+
+// Firefox : le prechargement de navigation (active par le moteur) y empeche le
+// repli sur le cache quand le serveur est injoignable alors que l'appareil se
+// croit connecte (Wi-Fi sans acces a Internet) : l'app ne s'ouvrait pas. On le
+// coupe pour ce navigateur, juste apres son activation par le moteur.
+self.addEventListener('activate', function (event) {
+  var np = self.registration.navigationPreload;
+  if (!np || !/Firefox\//.test(self.navigator.userAgent)) return;
+  event.waitUntil(np.getState().then(function () { return np.disable(); }).catch(function () { /* ignore */ }));
+});

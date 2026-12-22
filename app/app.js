@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.19.3';
+  var APP_VERSION = 'v1.19.4';
   var E = window.AppEngine;
   var D = window.HERALDIS_DATA;
   var G = window.HeraldisGame;
@@ -690,7 +690,8 @@
         var d = noise.getChannelData(0);
         for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      // « suspended », ou « interrupted » (iPhone : appel, ecran verrouille)
+      if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(function () {});
     }
     function knock(pitch, gain, at) {
       if (!ctx || ctx.state !== 'running') return;

@@ -3,6 +3,7 @@
  *
  *   npm i playwright && npx playwright install chromium-headless-shell
  *   node --test tools/tests/ui.test.js
+ *   NAV=webkit node --test tools/tests/ui.test.js      (ou firefox : npx playwright install webkit firefox)
  */
 'use strict';
 const test = require('node:test');
@@ -11,9 +12,11 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de navigateur : tests sautes */ }
-const SKIP = chromium ? false : 'Playwright absent (npm i playwright)';
+// Navigateur : chromium (defaut), webkit (moteur de Safari) ou firefox.
+const NAV = process.env.NAV || 'chromium';
+let moteur = null;
+try { moteur = require('playwright')[NAV]; } catch (e) { /* pas de navigateur : tests sautes */ }
+const SKIP = moteur ? false : 'Playwright absent (npm i playwright)';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -56,7 +59,7 @@ test.before(async () => {
   if (SKIP) return;
   srv = await serve();
   url = 'http://127.0.0.1:' + srv.address().port + '/';
-  browser = await chromium.launch();
+  browser = await moteur.launch();
 });
 test.after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
@@ -338,7 +341,7 @@ test('revoir : analyse (moments cles) et lecture automatique', { skip: SKIP, tim
   await p.click('#rp-first');
   await p.click('#rp-play');
   await p.waitForFunction(() => /Coup 2 \/ 7/.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
-  await p.click('#rp-play');                                // pause
+  await p.$eval('#rp-play', (b) => b.click());             // pause, sans attendre (navigateur lent : la lecture irait au bout)
   const at = await p.textContent('#status');
   await p.waitForTimeout(1400);
   assert.strictEqual(await p.textContent('#status'), at, 'la lecture s\'arrete');
@@ -368,7 +371,7 @@ test('partager : le lien ouvre la partie dans Revoir, sans rien enregistrer', { 
   assert.match(await q.textContent('#name-1'), /Clair/);
   await q.waitForFunction(() => /Coup [1-9] \/ 9/.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
   assert.ok(!/[?&]g=/.test(await q.evaluate(() => location.search)), 'adresse nettoyee');
-  await q.click('#rp-last');
+  await q.$eval('#rp-last', (b) => { if (!b.disabled) b.click(); });      // sans attendre : la lecture peut deja etre au bout
   assert.match(await q.textContent('#rp-note'), /Victoire de Clair/);
   await q.click('#rp-close');
   await q.waitForSelector('#screen-home.active');
